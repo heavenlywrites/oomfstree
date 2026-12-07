@@ -6,7 +6,8 @@
 <title>oomfstree</title>
 <meta name="description" content="Make a tree. Share the link. Your oomfs become the ornaments.">
 <meta property="og:title" content="hey oomf, add an ornament to my tree">
-<meta property="og:description" content="hey oomf, add an ornament to my tree">
+<meta property="og:description" content="Make a Christmas tree, share the link, and your X followers add themselves as ornaments. Open your link anytime to watch it fill up and save an image to share.">
+<meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d120f'/%3E%3Crect x='28' y='52' width='8' height='7' fill='%233a2a1f'/%3E%3Cpolygon points='32,14 14,34 50,34' fill='%233a7a52'/%3E%3Cpolygon points='32,14 32,34 50,34' fill='%231f4d33'/%3E%3Cpolygon points='32,22 10,46 54,46' fill='%233a7a52'/%3E%3Cpolygon points='32,22 32,46 54,46' fill='%231f4d33'/%3E%3Cpolygon points='32,30 7,54 57,54' fill='%233a7a52'/%3E%3Cpolygon points='32,30 32,54 57,54' fill='%231f4d33'/%3E%3Cpolygon points='32,3 34.6,9.4 41.5,9.9 36.2,14.3 37.9,21 32,17.4 26.1,21 27.8,14.3 22.5,9.9 29.4,9.4' fill='%23e8c35a'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -183,6 +184,7 @@ input::placeholder{color:var(--dim)}
       <p class="invite" id="invite">hey oomf, add an ornament to my tree</p>
       <div class="stack">
         <button class="btn hot" id="addBtn">Add your ornament</button>
+        <button class="btn plain" id="unBtn" hidden>Remove my ornament</button>
         <button class="btn plain" id="saveBtn">Save image</button>
         <a class="btn plain" href="./" id="makeOwn" hidden>Make your own</a>
         <a class="btn plain" href="https://throne.com/obsessing" target="_blank" rel="noopener">Donate</a>
@@ -231,24 +233,58 @@ input::placeholder{color:var(--dim)}
 
 <script>
 {
-/* ---------- storage: Firebase Realtime Database (free, followers need no account) ---------- */
+/* ---------- storage: Firebase (followers sign in invisibly as guests; no accounts) ---------- */
 const DB='https://oomfstree-default-rtdb.firebaseio.com';
+const KEY='AIzaSyC-bUPBVzXNzc2S3smq-lRJ0JIdhwC9gR4';
+const sessGet=()=>{try{return JSON.parse(localStorage.getItem('oomfs_auth'))}catch(e){return null}};
+const sessSet=v=>{try{localStorage.setItem('oomfs_auth',JSON.stringify(v))}catch(e){}};
+const myId=()=>(sessGet()||{}).uid||null;
+async function authToken(){
+  let a=sessGet();
+  if(a&&a.tok&&a.exp>Date.now()+60000)return a.tok;
+  if(a&&a.ref){
+    const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.ref)});
+    if(r.ok){const j=await r.json();a={uid:j.user_id,tok:j.id_token,ref:j.refresh_token,exp:Date.now()+(+j.expires_in)*1000};sessSet(a);return a.tok}
+    if(r.status!==400)throw new Error('auth '+r.status);
+  }
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
+  if(!r.ok)throw new Error('signup '+r.status);
+  const j=await r.json();a={uid:j.localId,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};sessSet(a);return a.tok;
+}
+const node=(id,rest='')=>DB+'/trees/'+encodeURIComponent(id)+rest+'.json';
+const STYLE_KEYS=['name','bg','tree','topper','topColor','lights'];
 const store={
-  async create(data){
-    const r=await fetch(DB+'/trees.json',{method:'POST',body:JSON.stringify(data)});
-    if(!r.ok) throw new Error('create '+r.status);
-    const j=await r.json(); if(!j||!j.name) throw new Error('no id'); return j.name;
+  async create(style){
+    const tok=await authToken();
+    const r=await fetch(DB+'/trees.json?auth='+tok,{method:'POST',body:JSON.stringify({owner:myId(),created:Date.now(),s:style})});
+    if(!r.ok)throw new Error('create '+r.status);
+    const j=await r.json();if(!j||!j.name)throw new Error('no id');return j.name;
   },
   async get(id){
-    const r=await fetch(DB+'/trees/'+encodeURIComponent(id)+'.json',{cache:'no-store'});
-    if(!r.ok) throw new Error('get '+r.status);
-    const d=await r.json(); if(!d) return null;
-    if(d.ornaments&&!Array.isArray(d.ornaments)) d.ornaments=Object.values(d.ornaments);
+    const r=await fetch(node(id),{cache:'no-store'});
+    if(!r.ok)throw new Error('get '+r.status);
+    const d=await r.json();if(!d)return null;
+    if(d.s){
+      const out={owner:d.owner};STYLE_KEYS.forEach(k=>{if(d.s[k]!=null)out[k]=d.s[k]});
+      out.ornaments=Object.values(d.o||{}).sort((a,b)=>(a.at||0)-(b.at||0));return out;
+    }
+    if(d.ornaments&&!Array.isArray(d.ornaments))d.ornaments=Object.values(d.ornaments);
     return d;
   },
-  async put(id,data){
-    const r=await fetch(DB+'/trees/'+encodeURIComponent(id)+'.json',{method:'PUT',body:JSON.stringify(data)});
-    if(!r.ok) throw new Error('put '+r.status);
+  async saveStyle(id,style){
+    const tok=await authToken();
+    const r=await fetch(node(id,'/s')+'?auth='+tok,{method:'PUT',body:JSON.stringify(style)});
+    if(!r.ok)throw new Error('style '+r.status);
+  },
+  async add(id,o){
+    const tok=await authToken();o.by=myId();
+    const r=await fetch(node(id,'/o/'+o.u.toLowerCase())+'?auth='+tok,{method:'PUT',body:JSON.stringify(o)});
+    if(!r.ok)throw new Error('add '+r.status);
+  },
+  async remove(id,u){
+    const tok=await authToken();
+    const r=await fetch(node(id,'/o/'+u.toLowerCase())+'?auth='+tok,{method:'DELETE'});
+    if(!r.ok)throw new Error('remove '+r.status);
   }
 };
 
@@ -467,11 +503,11 @@ $('#topperSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.topper=
 $('#lightSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.lights=v;onStyle()};
 $('#name').oninput=e=>{tree.name=e.target.value.slice(0,24);redraw()};
 
-const owned=()=>ls.get('oomfs_owned',[]);
-const isOwner=()=>treeId&&owned().includes(treeId);
+const isOwner=()=>!!(treeId&&tree.owner&&tree.owner===myId());
+const mineOrn=()=>{const me=myId();return me?tree.ornaments.find(o=>o.by===me):null};
 const linkFor=id=>location.origin+location.pathname+'?t='+id;
 const okPic=p=>typeof p==='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
-const cleanList=l=>(Array.isArray(l)?l:[]).filter(o=>o&&validUser(o.u)).map(o=>okPic(o.p)?{u:o.u,at:o.at,p:o.p}:{u:o.u,at:o.at});
+const cleanList=l=>(Array.isArray(l)?l:[]).filter(o=>o&&validUser(o.u)).map(o=>{const x={u:o.u,at:o.at,by:typeof o.by==='string'?o.by:null};if(okPic(o.p))x.p=o.p;return x});
 const pick=d=>({name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:d.lights});
 
 $('#createBtn').onclick=async()=>{
@@ -480,12 +516,12 @@ $('#createBtn').onclick=async()=>{
   btn.disabled=true;btn.textContent=mode==='edit'?'Saving':'Creating';
   try{
     if(mode==='edit'){
-      const latest=await store.get(treeId)||{};const next={...DEFAULT,...latest,...pick(tree),ornaments:latest.ornaments||[]};
-      await store.put(treeId,next);tree=next;showView();
+      await store.saveStyle(treeId,pick(tree));
+      const latest=await store.get(treeId);tree={...DEFAULT,...latest,ornaments:cleanList(latest.ornaments)};showView();
     }else{
-      const data={...DEFAULT,...pick(tree),ornaments:[],created:Date.now()};
-      const id=await store.create(data);ls.set('oomfs_owned',[...owned(),id]);
-      treeId=id;tree=data;history.replaceState(null,'','?t='+id);showView();openShare();
+      const style=pick(tree);
+      const id=await store.create(style);
+      treeId=id;tree={...DEFAULT,...style,owner:myId(),ornaments:[]};history.replaceState(null,'','?t='+id);showView();openShare();
     }
   }catch(e){err.textContent="Couldn't save. Check your connection and try again."}
   btn.disabled=false;btn.textContent=mode==='edit'?'Save changes':'Create link';
@@ -495,16 +531,17 @@ $('#createBtn').onclick=async()=>{
 function renderInfo(){
   const n=(tree.name||'').trim(),h=$('#viewTitle');h.innerHTML='';
   if(n){h.append(document.createTextNode(n+"'s "));const em=document.createElement('em');em.textContent='tree';h.append(em)}else h.textContent='my tree';
-  const c=tree.ornaments.length,own=isOwner(),mine=ls.get('oomfs_added',{})[treeId];
+  const c=tree.ornaments.length,own=isOwner(),mine=mineOrn();
   $('#invite').textContent=own?'your tree. share the link and watch it fill up':'hey oomf, add an ornament to my tree';
   const add=$('#addBtn');
   add.disabled=c>=MAX||!!mine;
   add.textContent=mine?"You're on the tree":c>=MAX?'Tree is full':'Add your ornament';
+  const un=$('#unBtn');un.hidden=!mine;if(mine)un.textContent='Remove my ornament (@'+mine.u+')';
   $('#ownerBtns').hidden=!own;
   const box=$('#chips');box.innerHTML='';box.hidden=!own||!c;
   if(own)tree.ornaments.forEach(o=>{const li=document.createElement('li');
     const a=document.createElement('a');a.href='https://x.com/'+encodeURIComponent(o.u);a.target='_blank';a.rel='noopener';a.textContent='@'+o.u;li.appendChild(a);
-    const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove @'+o.u);x.onclick=()=>removeOrn(o.u);li.appendChild(x);
+    const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove @'+o.u);x.onclick=()=>removeOrn(o.u,false);li.appendChild(x);
     box.appendChild(li)});
 }
 function showCreate(edit){
@@ -537,7 +574,7 @@ async function openTree(id){
 let pvTimer,upData=null,picFailed=false;
 const taken=u=>tree.ornaments.some(o=>o.u.toLowerCase()===u.toLowerCase());
 function resetPv(){$('#upWrap label').textContent='Upload a picture instead';upData=null;picFailed=false;$('#upWrap').hidden=true;$('#upFile').value='';$('#pvBall').textContent='?';$('#pvMsg').textContent='Preview'}
-function openAdd(){if(ls.get('oomfs_added',{})[treeId])return;$('#uname').value='';resetPv();$('#addErr').textContent='';openModal('#addModal');setTimeout(()=>$('#uname').focus(),60)}
+function openAdd(){if(mineOrn())return;$('#uname').value='';resetPv();$('#addErr').textContent='';openModal('#addModal');setTimeout(()=>$('#uname').focus(),60)}
 $('#uname').oninput=()=>{
   clearTimeout(pvTimer);resetPv();$('#addErr').textContent='';
   const u=cleanUser($('#uname').value),ball=$('#pvBall'),msg=$('#pvMsg');
@@ -571,25 +608,24 @@ $('#hangBtn').onclick=async()=>{
   else if(picFailed&&upData)orn.p=upData;
   try{
     let ok=false;
-    for(let a=0;a<4&&!ok;a++){
-      const d=await store.get(treeId);if(!d)throw new Error('gone');
-      const list=cleanList(d.ornaments);
-      if(list.some(o=>o.u.toLowerCase()===u.toLowerCase())){tree={...DEFAULT,...d,ornaments:list};renderInfo();redraw();err.textContent='@'+u+' is taken. Add a different one.';break}
-      if(list.length>=MAX){err.textContent='This tree is full ('+MAX+' max).';break}
-      list.push(orn);d.ornaments=list;await store.put(treeId,d);
-      await new Promise(r=>setTimeout(r,400+a*500));
-      const chk=await store.get(treeId);
-      if(chk&&cleanList(chk.ornaments).some(o=>o.u.toLowerCase()===u.toLowerCase())){tree={...DEFAULT,...chk,ornaments:cleanList(chk.ornaments)};ok=true}
-    }
-    if(ok){const m=ls.get('oomfs_added',{});m[treeId]=u;ls.set('oomfs_added',m);closeModals();renderInfo();redraw();$('#viewErr').textContent=''}
-    else if(!err.textContent)err.textContent='Busy tree. Try again in a second.';
+    try{await store.add(treeId,orn);ok=true}catch(e){}
+    const d=await store.get(treeId);if(!d)throw new Error('gone');
+    tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};
+    const me=myId(),hit=tree.ornaments.find(o=>o.u.toLowerCase()===u.toLowerCase());
+    if(ok&&hit&&hit.by===me){closeModals();$('#viewErr').textContent=''}
+    else if(hit)err.textContent='@'+u+' is taken. Add a different one.';
+    else if(tree.ornaments.length>=MAX)err.textContent='This tree is full ('+MAX+' max).';
+    else err.textContent="Couldn't add it. Try again.";
+    renderInfo();redraw();
   }catch(e){err.textContent="Couldn't reach the tree. Try again."}
   btn.disabled=false;btn.textContent='Add it';
 };
-async function removeOrn(u){
-  try{const d=await store.get(treeId);d.ornaments=(d.ornaments||[]).filter(o=>o.u.toLowerCase()!==u.toLowerCase());await store.put(treeId,d);tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};renderInfo();redraw()}
+async function removeOrn(u,self){
+  try{await store.remove(treeId,u);const d=await store.get(treeId);tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};renderInfo();redraw();
+    if(self)$('#viewErr').textContent='Removed. You can add yourself again with the right username.'}
   catch(e){$('#viewErr').textContent="Couldn't remove that one."}
 }
+$('#unBtn').onclick=()=>{const m=mineOrn();if(m)removeOrn(m.u,true)};
 
 /* ---------- save image ---------- */
 $('#saveBtn').onclick=async()=>{
