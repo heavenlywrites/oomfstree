@@ -124,7 +124,13 @@ input::placeholder{color:var(--dim)}
 .spec>div.full{grid-template-columns:minmax(0,1fr);gap:10px}
 @media (max-width:600px){.sw button,.sw label{max-width:34px}}
 @media (max-width:400px){.names{columns:1}.spec>div{grid-template-columns:76px minmax(0,1fr)}}
-.intro{max-width:720px;margin:-8px 0 24px;color:var(--mute);font-size:13px;line-height:1.6;text-wrap:pretty}
+.howto{position:fixed;top:84px;right:0;z-index:9;display:flex;align-items:flex-start;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.howto.closed{transform:translateX(calc(100% - 34px))}
+.howtab{flex:none;width:34px;padding:14px 0;writing-mode:vertical-rl;background:var(--hot);color:#1a1405;border:0;border-radius:10px 0 0 10px;font:500 12px "Schibsted Grotesk",system-ui,sans-serif;cursor:grab;touch-action:none;margin-top:18px}
+.howcard{position:relative;width:min(300px,80vw);background:var(--bg2);border:1px solid var(--line2);border-right:0;border-radius:16px 0 0 16px;padding:20px 22px 22px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.howcard h2{font-family:"Bodoni Moda",Georgia,serif;font-weight:400;font-size:22px;margin:0 0 10px;color:var(--ink)}
+.howcard p{margin:0;color:var(--mute);font-size:13px;line-height:1.6}
+.howcard .x{top:4px;right:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -139,7 +145,14 @@ input::placeholder{color:var(--dim)}
     </nav>
   </header>
 
-  <p class="intro" id="intro" hidden>Christmas is coming up! Have your X followers add an ornament to your tree. First customize your tree, then copy the link and share it on X. Your followers add themselves as ornaments on your tree. Open the link you shared anytime to see your tree's progress, and save an image of your tree whenever you want to share it.</p>
+  <aside class="howto" id="howto" hidden>
+    <button class="howtab" id="howTab" aria-expanded="true" aria-controls="howCard">How it works</button>
+    <div class="howcard" id="howCard">
+      <button class="x" id="howClose" aria-label="Close">×</button>
+      <h2>how it <em>works</em></h2>
+      <p>Christmas is coming up! Have your X followers add an ornament to your tree. First customize your tree, then copy the link and share it on X. Your followers add themselves as ornaments on your tree. Open the link you shared anytime to see your tree's progress, and save an image of your tree whenever you want to share it.</p>
+    </div>
+  </aside>
   <main class="stage">
     <div class="frame"><i></i>
       <div class="canvasbox">
@@ -498,11 +511,11 @@ function showCreate(edit){
   if(!edit){treeId=null;tree={...DEFAULT,ornaments:[]}}
   $('#createTitle').innerHTML=edit?'edit <em>tree</em>':'start a <em>tree</em>';
   $('#createBtn').textContent=edit?'Save changes':'Create link';
-  $('#createPanel').hidden=false;$('#viewPanel').hidden=true;$('#makeOwn').hidden=true;$('#createErr').textContent='';$('#intro').hidden=!!edit;
+  $('#createPanel').hidden=false;$('#viewPanel').hidden=true;$('#makeOwn').hidden=true;$('#createErr').textContent='';$('#howto').hidden=!!edit;
   syncForm();redraw();
 }
 function showView(){
-  mode='view';$('#intro').hidden=true;$('#createPanel').hidden=true;$('#viewPanel').hidden=false;$('#makeOwn').hidden=isOwner();
+  mode='view';$('#howto').hidden=true;$('#createPanel').hidden=true;$('#viewPanel').hidden=false;$('#makeOwn').hidden=isOwner();
   renderInfo();redraw();clearInterval(pollTimer);pollTimer=setInterval(refresh,30000);
 }
 async function refresh(){
@@ -511,7 +524,7 @@ async function refresh(){
 }
 document.addEventListener('visibilitychange',refresh);
 async function openTree(id){
-  treeId=id;$('#intro').hidden=true;$('#loading').hidden=false;$('#createPanel').hidden=true;$('#viewPanel').hidden=true;
+  treeId=id;$('#howto').hidden=true;$('#loading').hidden=false;$('#createPanel').hidden=true;$('#viewPanel').hidden=true;
   try{
     const d=await store.get(id);$('#loading').hidden=true;
     if(!d){showCreate(false);$('#createErr').textContent="That tree doesn't exist anymore. Start a new one.";return}
@@ -623,6 +636,20 @@ cvs.addEventListener('click',e=>{
   tip.textContent='@'+h.u;tip.style.left=(h.x*rc.width/W)+'px';tip.style.top=((h.y-h.r)*rc.height/H-8)+'px';tip.style.display='block';
   clearTimeout(tip._t);tip._t=setTimeout(()=>tip.style.display='none',2500);
 });
+
+/* ---------- how it works drawer ---------- */
+{
+  const box=$('#howto'),tab=$('#howTab');
+  const setOpen=o=>{box.classList.toggle('closed',!o);tab.setAttribute('aria-expanded',o);ls.set('oomfs_howto_closed',!o)};
+  setOpen(!ls.get('oomfs_howto_closed',false));
+  $('#howClose').onclick=()=>setOpen(false);
+  let sx=null,moved=false;
+  tab.addEventListener('pointerdown',e=>{sx=e.clientX;moved=false;tab.setPointerCapture(e.pointerId)});
+  tab.addEventListener('pointermove',e=>{if(sx!==null&&Math.abs(e.clientX-sx)>8)moved=true});
+  tab.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
+    if(moved&&dx<-20)setOpen(true);else if(moved&&dx>20)setOpen(false);else setOpen(box.classList.contains('closed'))});
+  tab.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(box.classList.contains('closed'))}});
+}
 
 /* ---------- routing ---------- */
 function route(){
