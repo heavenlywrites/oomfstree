@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oomfstree</title>
+<meta name="description" content="Make a tree. Share the link. Your oomfs become the ornaments.">
+<meta property="og:title" content="hey oomf, add an ornament to my tree">
+<meta property="og:description" content="hey oomf, add an ornament to my tree">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,500;1,400;1,500&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c100e;--bg2:#121815;--ink:#ebe7de;--mute:#8a918b;--dim:#5a615b;--line:rgba(235,231,222,.12);--line2:rgba(235,231,222,.28);--hot:#e9c46a;--warn:#ff8a7a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 13px/1.5 "Schibsted Grotesk",ui-sans-serif,system-ui,sans-serif;min-height:100vh;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.07;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+button,input{font:inherit;color:inherit}
+.wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 max(4vw,16px) 56px}
+.serif{font-family:"Bodoni Moda",Georgia,serif;font-weight:400}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.logo{font-family:"Bodoni Moda",Georgia,serif;font-style:italic;font-size:19px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.logo i{display:inline-block;width:7px;height:7px;background:var(--hot);border-radius:50%;margin-left:3px;vertical-align:3px}
+.nav{color:var(--mute);text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.nav:hover{color:var(--ink)}
+.nav::before{content:"";width:14px;height:1px;background:currentColor}
+
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:clamp(24px,4vw,56px);align-items:start}
+.frame{position:relative;padding:14px}
+.frame::before,.frame::after,.frame>i::before,.frame>i::after{content:"";position:absolute;width:22px;height:22px;border-color:var(--line2);border-style:solid}
+.frame::before{border-top-left-radius:12px}.frame::after{border-top-right-radius:12px}.frame>i::before{border-bottom-left-radius:12px}.frame>i::after{border-bottom-right-radius:12px}
+.frame::before{top:0;left:0;border-width:1px 0 0 1px}.frame::after{top:0;right:0;border-width:1px 1px 0 0}
+.frame>i::before{bottom:0;left:0;border-width:0 0 1px 1px}.frame>i::after{bottom:0;right:0;border-width:0 1px 1px 0}
+.canvasbox{position:relative;aspect-ratio:4/5;background:#0d120f;overflow:hidden;border-radius:18px}
+canvas#tree{display:block;width:100%;height:100%;touch-action:manipulation}
+.tip{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:var(--bg);font-weight:500;font-size:13px;padding:5px 10px;border-radius:8px;pointer-events:none;white-space:nowrap;display:none}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.loading span::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;background:var(--hot);border-radius:50%;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.2}}
+
+h1{font-family:"Bodoni Moda",Georgia,serif;font-weight:400;font-size:clamp(24px,3.2vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 14px;text-wrap:balance}
+h1 em{font-style:italic}
+
+.spec{border-top:1px solid var(--line2)}
+.spec>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.spec dt,.spec .k{color:var(--mute);font-size:11px}
+input[type=text]{width:100%;height:44px;border:0;border-bottom:1px solid var(--line2);background:transparent;padding:0;font-size:16px;outline:none;border-radius:0}
+input[type=text]:focus{border-bottom-color:var(--ink)}
+input::placeholder{color:var(--dim)}
+
+.sw{display:flex;flex-wrap:nowrap;gap:6px;padding:4px}
+.sw button,.sw label{flex:1 1 0;max-width:30px;aspect-ratio:1;height:auto;border:0;padding:0;cursor:pointer;position:relative;display:block}
+.sw button,.sw label{border-radius:8px}
+.sw button::after,.sw label::after{content:"";position:absolute;inset:-4px;border:1px solid transparent;border-radius:11px}
+.sw button[aria-pressed=true]::after{border-color:var(--ink)}
+.sw label{background:conic-gradient(from 90deg,#ff4a2b,#ffc93c,#3fb37f,#4a8cff,#b25cff,#ff4a2b)}
+.sw label.on::after{border-color:var(--ink)}
+.sw input[type=color]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.seg button{min-height:38px;background:none;border:0;border-left:1px solid var(--line2);cursor:pointer;font-size:11px;color:var(--mute);padding:0 6px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
+.btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:none;cursor:pointer;font-size:13px;font-weight:500;text-decoration:none;color:var(--ink);transition:background .15s,color .15s}
+.btn::after{content:"→";font-size:14px;transition:transform .15s}
+.btn:hover::after{transform:translateX(4px)}
+.btn.hot{background:var(--hot);border-color:var(--hot);color:#1a1405}
+.btn.hot[disabled]{background:transparent;border-color:var(--line2);color:var(--mute);cursor:default}
+.btn.hot[disabled]::after{content:none}
+.btn.plain::after{content:none}
+.btn:hover:not(.hot){background:rgba(235,231,222,.06)}
+.btn[disabled]{opacity:.5;cursor:wait}
+:focus-visible{outline:1px solid var(--hot);outline-offset:3px}
+.stack{display:grid;gap:8px;margin-top:24px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+.tally{display:flex;align-items:baseline;gap:12px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:6px 0 10px}
+.tally b{font-family:"Bodoni Moda",Georgia,serif;font-weight:400;font-size:72px;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tally span{color:var(--mute);font-size:13px}
+.names{list-style:none;margin:20px 0 0;padding:0;columns:2;column-gap:20px;max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.names li{break-inside:avoid;display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line);font-size:12px;min-height:38px}
+.names a{color:var(--ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.names a:hover{color:var(--hot)}
+.names button{background:none;border:0;border-radius:8px;color:var(--dim);cursor:pointer;width:32px;height:32px;font-size:16px}
+.names button:hover{color:var(--hot)}
+.err{color:var(--warn);font-size:11px;min-height:20px;margin-top:12px}
+
+.modal{position:fixed;inset:0;background:rgba(6,8,7,.82);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--bg2);border:1px solid var(--line2);border-radius:20px;padding:28px;width:min(440px,100%);max-height:92vh;overflow:auto;position:relative}
+.sheet h1{font-size:24px;margin-bottom:6px}
+.sheet p{color:var(--mute);margin:0 0 16px;font-size:12px}
+.x{position:absolute;top:8px;right:8px;background:none;border:0;border-radius:10px;color:var(--mute);font-size:22px;cursor:pointer;width:44px;height:44px}
+.x:hover{color:var(--ink)}
+.at{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line2)}
+.at:focus-within{border-bottom-color:var(--ink)}
+.at span{color:var(--mute)}
+.at input{border:0!important}
+.pv{display:flex;align-items:center;gap:16px;margin:22px 0 4px}
+.ball{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--line2),0 0 0 5px var(--bg2),0 0 0 6px var(--line);font-family:"Bodoni Moda",Georgia,serif;font-size:32px;color:var(--mute)}
+.ball img{width:100%;height:100%;object-fit:cover;display:block}
+.pv small{color:var(--mute);font-size:11px}
+.linkbox{display:grid;grid-template-columns:minmax(0,1fr) auto;border:1px solid var(--line2);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.linkbox input{border:0!important;padding:0 14px!important;height:52px;font-size:14px!important;color:var(--ink)}
+.linkbox button{border:0;border-left:1px solid var(--line2);background:none;cursor:pointer;padding:0 18px;font-weight:500;min-width:88px}
+.linkbox button:hover{background:var(--ink);color:var(--bg)}
+#shotImg{width:100%;display:block;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+
+.social{display:flex;justify-content:center;gap:10px;margin-top:48px}
+.social a{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:14px;color:var(--mute);transition:color .15s,border-color .15s}
+.social a:hover{color:var(--ink);border-color:var(--ink)}
+.social svg{width:22px;height:22px;fill:currentColor}
+@media (max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.frame{padding:10px}}
+.invite{font-family:"Bodoni Moda",Georgia,serif;font-style:italic;font-size:15px;line-height:1.35;color:var(--mute);margin:-6px 0 0}
+.count{color:var(--mute);font-size:14px;margin:18px 0 0;font-variant-numeric:tabular-nums}
+.up{margin-top:14px;cursor:pointer}
+.spec>div.full{grid-template-columns:minmax(0,1fr);gap:10px}
+@media (max-width:600px){.sw button,.sw label{max-width:34px}}
+@media (max-width:400px){.names{columns:1}.spec>div{grid-template-columns:76px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./" id="home">oomfstree.com</a>
+  </header>
+
+  <main class="stage">
+    <div class="frame"><i></i>
+      <div class="canvasbox">
+        <canvas id="tree" width="1080" height="1350" aria-label="Christmas tree"></canvas>
+        <div class="tip" id="tip"></div>
+        <div class="loading" id="loading" hidden><span>Loading tree</span></div>
+      </div>
+    </div>
+
+    <!-- CREATE / EDIT -->
+    <section id="createPanel" hidden>
+      <h1 id="createTitle">start a <em>tree</em></h1>
+      <div class="spec">
+        <div><label class="k" for="name">Name</label><input type="text" id="name" maxlength="24" placeholder="Whose tree?" autocomplete="off"></div>
+        <div><span class="k">Topper</span><div class="seg" id="topperSeg"><button data-v="none">None</button><button data-v="star">Star</button><button data-v="angel">Angel</button><button data-v="bow">Bow</button></div></div>
+        <div class="full" id="topperColorWrap"><span class="k">Topper colour</span><div class="sw" id="topSw"></div></div>
+        <div class="full"><span class="k">Tree colour</span><div class="sw" id="treeSw"></div></div>
+        <div class="full"><span class="k">Background</span><div class="sw" id="bgSw"></div></div>
+        <div><span class="k">Lights</span><div class="seg" id="lightSeg"><button data-v="off">Off</button><button data-v="yellow">Warm</button><button data-v="rainbow">Rainbow</button></div></div>
+      </div>
+      <div class="stack"><button class="btn hot" id="createBtn">Create link</button></div>
+      <div class="err" id="createErr"></div>
+    </section>
+
+    <!-- VIEW -->
+    <section id="viewPanel" hidden>
+      <h1 id="viewTitle"></h1>
+      <p class="invite" id="invite">hey oomf, add an ornament to my tree</p>
+      <div class="stack">
+        <button class="btn hot" id="addBtn">Add your ornament</button>
+        <button class="btn plain" id="saveBtn">Save image</button>
+        <a class="btn plain" href="./" id="makeOwn" hidden>Make your own</a>
+        <a class="btn plain" href="https://throne.com/obsessing" target="_blank" rel="noopener">Donate</a>
+        <div class="pair" id="ownerBtns" hidden><button class="btn plain" id="shareBtn">Share link</button><button class="btn plain" id="editBtn">Edit tree</button></div>
+      </div>
+      <ul class="names" id="chips" hidden></ul>
+      <div class="err" id="viewErr"></div>
+    </section>
+  </main>
+  <nav class="social" aria-label="Links">
+    <a href="https://discord.gg/obsessing" target="_blank" rel="noopener" aria-label="Discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a>
+    <a href="https://x.com/loves_" target="_blank" rel="noopener" aria-label="X @loves_"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
+    <a href="https://www.twitch.tv/obsessing" target="_blank" rel="noopener" aria-label="Twitch obsessing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg></a>
+  </nav>
+</div>
+
+<!-- ADD -->
+<div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addH">
+  <div class="sheet">
+    <button class="x" data-close aria-label="Close">×</button>
+    <h1 id="addH">Become an <em>ornament</em></h1>
+    <p>Your X username. We fetch the picture.</p>
+    <div class="at"><span>@</span><input type="text" id="uname" maxlength="40" placeholder="username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="X username"></div>
+    <div class="pv"><div class="ball" id="pvBall">?</div><small id="pvMsg">Preview</small></div>
+    <div id="upWrap" hidden><label class="btn plain up" for="upFile">Upload a picture instead</label><input type="file" id="upFile" accept="image/*" hidden></div>
+    <div class="stack"><button class="btn hot" id="hangBtn">Add it</button></div>
+    <div class="err" id="addErr"></div>
+  </div>
+</div>
+
+<!-- SHARE -->
+<div class="modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareH">
+  <div class="sheet">
+    <button class="x" data-close aria-label="Close">×</button>
+    <h1 id="shareH">Your <em>link</em></h1>
+    <p>Post it. Open it anytime to see who's on it.</p>
+    <div class="linkbox"><input type="text" id="shareLink" readonly aria-label="Tree link"><button id="copyLink">Copy</button></div>
+    <a class="btn" id="postX" target="_blank" rel="noopener">Post on X</a>
+  </div>
+</div>
+
+<!-- SAVED IMAGE -->
+<div class="modal" id="shotModal" role="dialog" aria-modal="true" aria-labelledby="shotH">
+  <div class="sheet">
+    <button class="x" data-close aria-label="Close">×</button>
+    <h1 id="shotH">Saved</h1>
+    <p>If it didn't download, press and hold to save.</p>
+    <img id="shotImg" alt="Tree image">
+  </div>
+</div>
+
+<script>
+{
+/* ---------- storage: free JSON store, no backend of your own ---------- */
+const API='https://jsonblob.com/api/jsonBlob';
+const store={
+  async create(data){
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)});
+    if(!r.ok) throw new Error('create '+r.status);
+    const loc=r.headers.get('Location');
+    const id=loc?loc.split('/').pop():(r.headers.get('X-jsonblob-id')||r.headers.get('x-jsonblob'));
+    if(!id) throw new Error('no id'); return id;
+  },
+  async get(id){
+    const r=await fetch(API+'/'+encodeURIComponent(id)+'?_='+Date.now(),{headers:{'Accept':'application/json'},cache:'no-store'});
+    if(r.status===404) return null; if(!r.ok) throw new Error('get '+r.status); return r.json();
+  },
+  async put(id,data){
+    const r=await fetch(API+'/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)});
+    if(!r.ok) throw new Error('put '+r.status);
+  }
+};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const W=1080,H=1350,CX=540;
+const cvs=$('#tree'),ctx=cvs.getContext('2d');
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hex2rgb=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255]};
+const mix=(h,t,a)=>{const c=hex2rgb(h),d=t==='w'?[255,255,255]:[0,0,0];return`rgb(${c.map((v,i)=>Math.round(v+(d[i]-v)*a)).join(',')})`};
+const lum=h=>{const[r,g,b]=hex2rgb(h);return(r*.3+g*.59+b*.11)/255};
+const cleanUser=v=>(v||'').trim().replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i,'').replace(/^@+/,'').split(/[/?#\s]/)[0];
+const validUser=u=>/^[A-Za-z0-9_]{1,15}$/.test(u);
+const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+const TREE_COLORS=['#2f6b45','#1d4a33','#7fa38a','#e9e6dd','#e7a3b5','#3d5fb8','#6b4aa8','#c79a3a','#1b1d1c'];
+const TOP_COLORS=['#e8c35a','#ebe7de','#ff4a2b','#e7a3b5','#7cc4ff','#9b7be0'];
+const BG_COLORS=['#0d120f','#0f1626','#2a0e12','#22152b','#1d2a22','#e9e6dd','#f2dfe2','#d6e4ee','#b8c9b8'];
+const MAX=150;
+const RING=['#ebe7de','#e8c35a','#ff4a2b','#7fa38a','#7cc4ff','#e7a3b5'];
+const RAINBOW=['#ff4a2b','#ffa23c','#ffe066','#5fd18f','#59b6ff','#a67bff','#ff6fb5'];
+const DEFAULT={v:1,name:'',bg:'#0d120f',tree:'#2f6b45',topper:'star',topColor:'#e8c35a',lights:'yellow',ornaments:[]};
+
+let treeId=null,tree={...DEFAULT},mode='create',pollTimer=null,hits=[];
+const imgCache=new Map();
+
+/* ---------- avatars pulled from X username ---------- */
+function avatarUrls(u){const un='unavatar.io/x/'+u+'?fallback=false';return['https://'+un,'https://images.weserv.nl/?url='+encodeURIComponent(un)+'&w=256&h=256&fit=cover']}
+function loadOne(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';const t=setTimeout(()=>rej(),9000);
+  im.onload=()=>{clearTimeout(t);im.naturalWidth>2?res(im):rej()};im.onerror=()=>{clearTimeout(t);rej()};im.src=src})}
+const loaded=new Map(),picCache=new Map(),avgCache=new WeakMap();
+function avgColor(im){
+  if(avgCache.has(im))return avgCache.get(im);let out=null;
+  try{const c=document.createElement('canvas');c.width=c.height=10;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,10,10);
+    const d=g.getImageData(0,0,10,10).data;let r=0,gg=0,b=0,best=null,bs=-1;
+    for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2];const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),sat=mx-mn+mx*.2;if(sat>bs){bs=sat;best=[d[i],d[i+1],d[i+2]]}}
+    const n=d.length/4;let c2=[r/n,gg/n,b/n];const s2=Math.max(...c2)-Math.min(...c2);if(s2<28&&best)c2=best;
+    const L=(c2[0]*.3+c2[1]*.59+c2[2]*.11);const k=L<110?(110/Math.max(L,1)):1;c2=c2.map(v=>Math.min(255,Math.round(v*Math.min(k,2.2))));
+    out=`rgb(${c2.join(',')})`;}catch(e){}
+  avgCache.set(im,out);return out}
+function ornImg(o){const k=o.u.toLowerCase();if(!o.p)return getAvatar(o.u);const key='p:'+k+':'+o.p.length;
+  if(!picCache.has(key))picCache.set(key,new Promise(res=>{const im=new Image();im.onload=()=>{loaded.set(key,im);softRedraw();res(im)};im.onerror=()=>res(null);im.src=o.p}));return picCache.get(key)}
+const ornLoaded=o=>o.p?loaded.get('p:'+o.u.toLowerCase()+':'+o.p.length):loaded.get(o.u.toLowerCase());let active=0;const queue=[];
+function pump(){while(active<6&&queue.length){const job=queue.shift();active++;job().finally(()=>{active--;pump()})}}
+function getAvatar(u){const k=u.toLowerCase();if(!imgCache.has(k))imgCache.set(k,new Promise(res=>{queue.push(async()=>{let im=null;for(const s of avatarUrls(u)){try{im=await loadOne(s);break}catch(e){}}if(im){loaded.set(k,im);softRedraw()}res(im)});pump()}));return imgCache.get(k)}
+
+/* ---------- geometry ---------- */
+const TIERS=[{top:250,bot:500,hw:180},{top:380,bot:690,hw:272},{top:540,bot:885,hw:354},{top:715,bot:1100,hw:438}];
+function hwAt(y){let m=0;for(const t of TIERS)if(y>=t.top&&y<=t.bot)m=Math.max(m,t.hw*(y-t.top)/(t.bot-t.top));return m}
+function rowsFor(n,R){
+  const y0=272,y1=1076,dy=(y1-y0)/R,rows=[];
+  for(let i=0;i<R;i++){const y=y0+(i+.5)*dy;rows.push({y,hw:Math.max(hwAt(y),30)})}
+  const counts=rows.map(()=>1),rem=n-R,tot=rows.reduce((a,r)=>a+r.hw,0),raw=rows.map(r=>rem*r.hw/tot);
+  raw.forEach((v,i)=>counts[i]+=Math.floor(v));
+  const left=n-counts.reduce((a,b)=>a+b,0);
+  raw.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(([,i])=>counts[i]++);
+  let r=Math.min(dy*.32,36);rows.forEach((row,i)=>{r=Math.min(r,(2*row.hw*.95)/counts[i]*.47)});
+  return{rows,counts,r};
+}
+function layout(n){
+  if(!n)return{pts:[],r:0};
+  let T=1;while(T*(T+1)/2<n)T++;
+  const all=[];for(let R=1;R<=Math.min(n,40);R++)all.push([R,rowsFor(n,R)]);
+  const top=Math.max(...all.map(a=>a[1].r));
+  const best=all.filter(a=>a[1].r>=top*.96).sort((a,b)=>Math.abs(a[0]-T)-Math.abs(b[0]-T))[0][1];
+  const{rows,counts,r}=best,pts=[];
+  rows.forEach((row,i)=>{const k=counts[i],span=2*row.hw*.95;for(let j=0;j<k;j++)pts.push({x:k===1?CX:CX-span/2+(j+.5)*span/k,y:row.y-r*.25,sw:k===1?row.hw*1.6:span/k})});
+  return{pts,r};
+}
+const GARLAND=TIERS.map((t,i)=>{
+  const ya=t.top+(t.bot-t.top)*(i%2?.84:.58),yb=t.top+(t.bot-t.top)*(i%2?.58:.84);
+  const xa=CX-hwAt(ya)*.94,xb=CX+hwAt(yb)*.94,cx=(xa+xb)/2,cy=(ya+yb)/2+30,n=8+i*3,pts=[];
+  for(let k=0;k<=n;k++){const s=k/n;pts.push({x:(1-s)**2*xa+2*(1-s)*s*cx+s*s*xb,y:(1-s)**2*ya+2*(1-s)*s*cy+s*s*yb,ph:(i*7+k)*1.9,c:RAINBOW[(i*3+k)%RAINBOW.length]})}
+  return{xa,ya,cx,cy,xb,yb,pts};
+});
+seed=11;const DUST=Array.from({length:110},()=>({x:rnd()*W,y:rnd()*1180,r:rnd()*1.6+.4,a:rnd()*.35+.08}));
+
+/* ---------- drawing ---------- */
+const base=document.createElement('canvas'),topL=document.createElement('canvas');
+base.width=topL.width=W;base.height=topL.height=H;
+
+function tierPath(g,t){
+  const L=CX-t.hw,R=CX+t.hw,teeth=9,tw=(R-L)/teeth;
+  g.beginPath();g.moveTo(CX,t.top);g.lineTo(L,t.bot);
+  for(let i=0;i<teeth;i++){g.lineTo(L+tw*(i+.5),t.bot-16);g.lineTo(L+tw*(i+1),t.bot)}
+  g.closePath();
+}
+function drawBase(){
+  const g=base.getContext('2d');g.clearRect(0,0,W,H);
+  const bg=tree.bg||DEFAULT.bg,lightBg=lum(bg)>.6,ink=lightBg?'22,24,22':'235,231,222';
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  DUST.forEach(s=>{g.fillStyle=`rgba(${ink},${s.a*(lightBg?.6:1)})`;g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()});
+  // ground
+  g.fillStyle=mix(bg,lightBg?'b':'w',lightBg?.06:.04);g.fillRect(0,1150,W,H-1150);
+  g.strokeStyle=`rgba(${ink},.22)`;g.beginPath();g.moveTo(0,1150.5);g.lineTo(W,1150.5);g.stroke();
+  // trunk
+  g.fillStyle='#3a2a1f';g.fillRect(CX-34,1080,68,70);
+  g.fillStyle='#2a1e16';g.fillRect(CX,1080,34,70);
+  // tiers: flat two-tone, lit from the left
+  const col=tree.tree,pale=lum(col)>.72;
+  const lit=mix(col,'w',pale?0:.1),shade=mix(col,'b',pale?.14:.3),edge=mix(col,'b',pale?.25:.45);
+  [...TIERS].reverse().forEach(t=>{
+    g.save();tierPath(g,t);g.fillStyle=lit;g.fill();g.clip();
+    g.fillStyle=shade;g.fillRect(CX,0,W,H);
+    g.fillStyle=edge;g.globalAlpha=.55;g.fillRect(0,t.bot-28,W,40);g.globalAlpha=1;
+    g.restore();
+  });
+  if(tree.lights!=='off'){g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=2;
+    GARLAND.forEach(s=>{g.beginPath();g.moveTo(s.xa,s.ya);g.quadraticCurveTo(s.cx,s.cy,s.xb,s.yb);g.stroke()})}
+}
+function drawStar(g,x,y,R,col){
+  const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.42:R;p.push([x+Math.cos(a)*r,y+Math.sin(a)*r])}
+  g.save();g.shadowColor=col;g.shadowBlur=30;g.beginPath();p.forEach(q=>g.lineTo(...q));g.closePath();g.fillStyle=col;g.fill();g.restore();
+  // faceted half
+  g.fillStyle=mix(col,'b',.22);
+  for(let i=0;i<10;i+=2){g.beginPath();g.moveTo(x,y);g.lineTo(...p[i]);g.lineTo(...p[(i+1)%10]);g.closePath();g.fill()}
+}
+function drawAngel(g,x,y,col){
+  g.fillStyle=mix(col,'b',.18);
+  [-1,1].forEach(s=>{g.beginPath();g.moveTo(x,y-8);g.lineTo(x+s*62,y-40);g.lineTo(x+s*48,y+6);g.closePath();g.fill()});
+  g.fillStyle=col;g.beginPath();g.moveTo(x,y-26);g.lineTo(x-32,y+46);g.lineTo(x+32,y+46);g.closePath();g.fill();
+  g.fillStyle=mix(col,'b',.2);g.beginPath();g.moveTo(x,y-26);g.lineTo(x+32,y+46);g.lineTo(x,y+46);g.closePath();g.fill();
+  g.fillStyle=col;g.beginPath();g.arc(x,y-42,15,0,7);g.fill();
+  g.strokeStyle='#e8c35a';g.lineWidth=3;g.beginPath();g.ellipse(x,y-66,17,5,0,0,7);g.stroke();
+}
+function drawBow(g,x,y,col){
+  const dk=mix(col,'b',.28);
+  [-1,1].forEach(s=>{
+    g.fillStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(x+s*68,y-38);g.lineTo(x+s*68,y+30);g.closePath();g.fill();
+    g.fillStyle=dk;g.beginPath();g.moveTo(x,y);g.lineTo(x+s*68,y+30);g.lineTo(x+s*40,y+14);g.closePath();g.fill();
+    g.fillStyle=col;g.beginPath();g.moveTo(x+s*6,y+6);g.lineTo(x+s*34,y+74);g.lineTo(x+s*20,y+66);g.lineTo(x+s*14,y+80);g.lineTo(x-s*2,y+10);g.closePath();g.fill();
+  });
+  g.fillStyle=dk;g.fillRect(x-13,y-14,26,28);
+}
+function titleText(){const n=(tree.name||'').trim();return n?`${n}'s tree`:'my tree'}
+
+function drawTop(){
+  const {pts,r}=layout(tree.ornaments.length);
+  const lightBg=lum(tree.bg||DEFAULT.bg)>.6,ink=lightBg?'22,24,22':'235,231,222';
+  const imgs=tree.ornaments.map(o=>{ornImg(o);return ornLoaded(o)||null});
+  const g=topL.getContext('2d');g.clearRect(0,0,W,H);hits=[];
+  tree.ornaments.forEach((o,i)=>{
+    const p=pts[i];if(!p)return;const img=imgs[i],ring=(img&&avgColor(img))||RING[hash(o.u.toLowerCase())%RING.length];
+    hits.push({x:p.x,y:p.y,r,u:o.u});
+    g.strokeStyle=`rgba(${ink},.45)`;g.lineWidth=Math.max(1,r*.04);
+    g.beginPath();g.moveTo(p.x,p.y-r-r*.3);g.lineTo(p.x,p.y-r);g.stroke();
+    g.fillStyle=ring;g.fillRect(p.x-r*.16,p.y-r-r*.12,r*.32,r*.14);
+    g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=r*.4;g.shadowOffsetY=r*.15;
+    g.beginPath();g.arc(p.x,p.y,r,0,7);g.fillStyle=ring;g.fill();g.restore();
+    g.save();g.beginPath();g.arc(p.x,p.y,r*.94,0,7);g.clip();
+    if(img){g.drawImage(img,p.x-r*.94,p.y-r*.94,r*1.88,r*1.88)}
+    else{g.fillStyle='#161d19';g.fillRect(p.x-r,p.y-r,2*r,2*r);g.fillStyle=ring;g.font=`italic ${r*1.05}px "Bodoni Moda", Georgia, serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(o.u[0].toUpperCase(),p.x,p.y+r*.06)}
+    g.restore();
+    // username label
+    const base=Math.max(8,Math.min(r*.44,16)),maxW=p.sw*.9;let fs=base,lab='@'+o.u;
+    const setF=()=>g.font=`500 ${fs}px "Schibsted Grotesk", system-ui, sans-serif`;setF();
+    while(g.measureText(lab).width>maxW&&fs>Math.max(6,base*.6)){fs-=.5;setF()}
+    if(g.measureText(lab).width>maxW){while(lab.length>2&&g.measureText(lab+'…').width>maxW)lab=lab.slice(0,-1);lab+='…'}
+    g.textAlign='center';g.textBaseline='top';
+    g.save();g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=4;g.fillStyle=`rgba(${ink},.92)`;g.fillText(lab,p.x,p.y+r+base*.25);g.restore();
+  });
+  if(tree.topper==='star')drawStar(g,CX,222,62,tree.topColor);
+  if(tree.topper==='angel')drawAngel(g,CX,222,tree.topColor);
+  if(tree.topper==='bow')drawBow(g,CX,230,tree.topColor);
+  // title
+  const t=titleText();let s=112;
+  do{g.font=`italic ${s}px "Bodoni Moda", Georgia, serif`;s-=4}while(g.measureText(t).width>940&&s>40);
+  g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=`rgb(${ink})`;g.fillText(t,CX,132);
+  // watermark
+  g.font='500 22px "Schibsted Grotesk", system-ui, sans-serif';g.fillStyle=`rgba(${ink},.45)`;
+  g.fillText('oomfstree.com',CX,1300);
+}
+function drawLights(g,time,still){
+  if(tree.lights==='off')return;
+  GARLAND.forEach(s=>s.pts.forEach(p=>{
+    const b=still?.95:.3+.7*(.5+.5*Math.sin(time*.003+p.ph));
+    const c=tree.lights==='rainbow'?p.c:'#ffd27a',[r,gg,bb]=hex2rgb(c);
+    const rg=g.createRadialGradient(p.x,p.y,0,p.x,p.y,22*b+4);
+    rg.addColorStop(0,`rgba(${r},${gg},${bb},${.7*b})`);rg.addColorStop(1,`rgba(${r},${gg},${bb},0)`);
+    g.fillStyle=rg;g.beginPath();g.arc(p.x,p.y,22*b+4,0,7);g.fill();
+    g.fillStyle=mix(c,'w',.5*b);g.beginPath();g.arc(p.x,p.y,5,0,7);g.fill();
+  }));
+}
+function compose(g,time,still){g.clearRect(0,0,W,H);g.drawImage(base,0,0);drawLights(g,time,still);g.drawImage(topL,0,0)}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<33)return;last=t;compose(ctx,t,reduce)}
+let drawSeq=0;
+async function redraw(){drawBase();drawTop();compose(ctx,performance.now(),reduce)}
+let rdT;function softRedraw(){clearTimeout(rdT);rdT=setTimeout(()=>{drawTop()},250)}
+requestAnimationFrame(loop);
+
+/* ---------- create / edit ---------- */
+function swatches(el,list,key){
+  el.innerHTML='';
+  list.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=c;b.dataset.c=c;b.setAttribute('aria-label','Colour '+c);b.onclick=()=>{tree[key]=c;onStyle()};el.appendChild(b)});
+  const l=document.createElement('label');l.title='Custom';const i=document.createElement('input');i.type='color';i.setAttribute('aria-label','Custom colour');
+  i.oninput=()=>{tree[key]=i.value;onStyle()};l.appendChild(i);el.appendChild(l);
+}
+function syncForm(){
+  $('#name').value=tree.name;
+  for(const[sel,key,list]of[['#treeSw','tree',TREE_COLORS],['#bgSw','bg',BG_COLORS],['#topSw','topColor',TOP_COLORS]]){
+    document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===tree[key]));
+    $(sel+' label').classList.toggle('on',!list.includes(tree[key]));
+  }
+  document.querySelectorAll('#topperSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tree.topper));
+  document.querySelectorAll('#lightSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tree.lights));
+  $('#topperColorWrap').hidden=tree.topper==='none';
+}
+function onStyle(){syncForm();redraw()}
+swatches($('#treeSw'),TREE_COLORS,'tree');swatches($('#bgSw'),BG_COLORS,'bg');swatches($('#topSw'),TOP_COLORS,'topColor');
+$('#topperSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.topper=v;
+  if(v==='bow'&&tree.topColor==='#e8c35a')tree.topColor='#ff4a2b';
+  if(v==='angel'&&tree.topColor==='#e8c35a')tree.topColor='#ebe7de';
+  if(v==='star'&&tree.topColor!=='#e8c35a'&&['#ff4a2b','#ebe7de'].includes(tree.topColor))tree.topColor='#e8c35a';onStyle()};
+$('#lightSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.lights=v;onStyle()};
+$('#name').oninput=e=>{tree.name=e.target.value.slice(0,24);redraw()};
+
+const owned=()=>ls.get('oomfs_owned',[]);
+const isOwner=()=>treeId&&owned().includes(treeId);
+const linkFor=id=>location.origin+location.pathname+'?t='+id;
+const okPic=p=>typeof p==='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
+const cleanList=l=>(Array.isArray(l)?l:[]).filter(o=>o&&validUser(o.u)).map(o=>okPic(o.p)?{u:o.u,at:o.at,p:o.p}:{u:o.u,at:o.at});
+const pick=d=>({name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:d.lights});
+
+$('#createBtn').onclick=async()=>{
+  const btn=$('#createBtn'),err=$('#createErr');err.textContent='';
+  if(!tree.name.trim()){err.textContent='Name the tree first.';$('#name').focus();return}
+  btn.disabled=true;btn.textContent=mode==='edit'?'Saving':'Creating';
+  try{
+    if(mode==='edit'){
+      const latest=await store.get(treeId)||{};const next={...DEFAULT,...latest,...pick(tree),ornaments:latest.ornaments||[]};
+      await store.put(treeId,next);tree=next;showView();
+    }else{
+      const data={...DEFAULT,...pick(tree),ornaments:[],created:Date.now()};
+      const id=await store.create(data);ls.set('oomfs_owned',[...owned(),id]);
+      treeId=id;tree=data;history.replaceState(null,'','?t='+id);showView();openShare();
+    }
+  }catch(e){err.textContent="Couldn't save. Check your connection and try again."}
+  btn.disabled=false;btn.textContent=mode==='edit'?'Save changes':'Create link';
+};
+
+/* ---------- view ---------- */
+function renderInfo(){
+  const n=(tree.name||'').trim(),h=$('#viewTitle');h.innerHTML='';
+  if(n){h.append(document.createTextNode(n+"'s "));const em=document.createElement('em');em.textContent='tree';h.append(em)}else h.textContent='my tree';
+  const c=tree.ornaments.length,own=isOwner(),mine=ls.get('oomfs_added',{})[treeId];
+  $('#invite').textContent=own?'your tree. share the link and watch it fill up':'hey oomf, add an ornament to my tree';
+  const add=$('#addBtn');
+  add.disabled=c>=MAX||!!mine;
+  add.textContent=mine?"You're on the tree":c>=MAX?'Tree is full':'Add your ornament';
+  $('#ownerBtns').hidden=!own;
+  const box=$('#chips');box.innerHTML='';box.hidden=!own||!c;
+  if(own)tree.ornaments.forEach(o=>{const li=document.createElement('li');
+    const a=document.createElement('a');a.href='https://x.com/'+encodeURIComponent(o.u);a.target='_blank';a.rel='noopener';a.textContent='@'+o.u;li.appendChild(a);
+    const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Remove @'+o.u);x.onclick=()=>removeOrn(o.u);li.appendChild(x);
+    box.appendChild(li)});
+}
+function showCreate(edit){
+  mode=edit?'edit':'create';clearInterval(pollTimer);
+  if(!edit){treeId=null;tree={...DEFAULT,ornaments:[]}}
+  $('#createTitle').innerHTML=edit?'edit <em>tree</em>':'start a <em>tree</em>';
+  $('#createBtn').textContent=edit?'Save changes':'Create link';
+  $('#createPanel').hidden=false;$('#viewPanel').hidden=true;$('#makeOwn').hidden=true;$('#createErr').textContent='';
+  syncForm();redraw();
+}
+function showView(){
+  mode='view';$('#createPanel').hidden=true;$('#viewPanel').hidden=false;$('#makeOwn').hidden=isOwner();
+  renderInfo();redraw();clearInterval(pollTimer);pollTimer=setInterval(refresh,30000);
+}
+async function refresh(){
+  if(mode!=='view'||!treeId||document.hidden)return;
+  try{const d=await store.get(treeId);if(d&&JSON.stringify({...pick(d),o:d.ornaments})!==JSON.stringify({...pick(tree),o:tree.ornaments})){tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};renderInfo();redraw()}}catch(e){}
+}
+document.addEventListener('visibilitychange',refresh);
+async function openTree(id){
+  treeId=id;$('#loading').hidden=false;$('#createPanel').hidden=true;$('#viewPanel').hidden=true;
+  try{
+    const d=await store.get(id);$('#loading').hidden=true;
+    if(!d){showCreate(false);$('#createErr').textContent="That tree doesn't exist anymore. Start a new one.";return}
+    tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};showView();
+  }catch(e){$('#loading').textContent="Couldn't reach the tree. Refresh to try again."}
+}
+
+/* ---------- add ornament ---------- */
+let pvTimer,upData=null,picFailed=false;
+const taken=u=>tree.ornaments.some(o=>o.u.toLowerCase()===u.toLowerCase());
+function resetPv(){$('#upWrap label').textContent='Upload a picture instead';upData=null;picFailed=false;$('#upWrap').hidden=true;$('#upFile').value='';$('#pvBall').textContent='?';$('#pvMsg').textContent='Preview'}
+function openAdd(){if(ls.get('oomfs_added',{})[treeId])return;$('#uname').value='';resetPv();$('#addErr').textContent='';openModal('#addModal');setTimeout(()=>$('#uname').focus(),60)}
+$('#uname').oninput=()=>{
+  clearTimeout(pvTimer);resetPv();$('#addErr').textContent='';
+  const u=cleanUser($('#uname').value),ball=$('#pvBall'),msg=$('#pvMsg');
+  if(!u)return;
+  if(!validUser(u)){ball.textContent='!';msg.textContent='Letters, numbers and _ only. Max 15.';return}
+  if(taken(u)){ball.textContent='!';msg.textContent='';$('#addErr').textContent='@'+u+' is taken. Add a different one.';return}
+  msg.textContent='Fetching picture';
+  pvTimer=setTimeout(async()=>{const im=await getAvatar(u);if(cleanUser($('#uname').value)!==u)return;ball.innerHTML='';
+    if(im){const i=document.createElement('img');i.src=im.src;i.alt='';ball.appendChild(i);msg.textContent='@'+u}
+    else{picFailed=true;ball.textContent=u[0].toUpperCase();msg.textContent="Couldn't get your X picture. Upload one, or hang as your initial.";$('#upWrap').hidden=false}},600);
+};
+$('#upFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  try{
+    const url=URL.createObjectURL(f);const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const c=document.createElement('canvas');c.width=c.height=112;const g=c.getContext('2d'),m=Math.min(im.naturalWidth,im.naturalHeight);
+    g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,112,112);URL.revokeObjectURL(url);
+    upData=c.toDataURL('image/jpeg',.72);
+    const ball=$('#pvBall');ball.innerHTML='';const i=document.createElement('img');i.src=upData;i.alt='';ball.appendChild(i);$('#pvMsg').textContent='Using your upload';$('#upWrap label').textContent='Change picture';
+  }catch(err){$('#addErr').textContent="That picture didn't work. Try another."}
+};
+$('#uname').onkeydown=e=>{if(e.key==='Enter')$('#hangBtn').click()};
+$('#hangBtn').onclick=async()=>{
+  const u=cleanUser($('#uname').value),err=$('#addErr'),btn=$('#hangBtn');err.textContent='';
+  if(!validUser(u)){err.textContent='Enter a valid X username.';return}
+  if(taken(u)){err.textContent='@'+u+' is taken. Add a different one.';return}
+  btn.disabled=true;btn.textContent='Adding';
+  const xpic=await getAvatar(u);
+  const orn={u,at:Date.now()};
+  if(xpic){try{const c=document.createElement('canvas');c.width=c.height=88;c.getContext('2d').drawImage(xpic,0,0,88,88);orn.p=c.toDataURL('image/jpeg',.78)}catch(e){}}
+  else if(picFailed&&upData)orn.p=upData;
+  try{
+    let ok=false;
+    for(let a=0;a<4&&!ok;a++){
+      const d=await store.get(treeId);if(!d)throw new Error('gone');
+      const list=cleanList(d.ornaments);
+      if(list.some(o=>o.u.toLowerCase()===u.toLowerCase())){tree={...DEFAULT,...d,ornaments:list};renderInfo();redraw();err.textContent='@'+u+' is taken. Add a different one.';break}
+      if(list.length>=MAX){err.textContent='This tree is full ('+MAX+' max).';break}
+      list.push(orn);d.ornaments=list;await store.put(treeId,d);
+      await new Promise(r=>setTimeout(r,400+a*500));
+      const chk=await store.get(treeId);
+      if(chk&&cleanList(chk.ornaments).some(o=>o.u.toLowerCase()===u.toLowerCase())){tree={...DEFAULT,...chk,ornaments:cleanList(chk.ornaments)};ok=true}
+    }
+    if(ok){const m=ls.get('oomfs_added',{});m[treeId]=u;ls.set('oomfs_added',m);closeModals();renderInfo();redraw();$('#viewErr').textContent=''}
+    else if(!err.textContent)err.textContent='Busy tree. Try again in a second.';
+  }catch(e){err.textContent="Couldn't reach the tree. Try again."}
+  btn.disabled=false;btn.textContent='Add it';
+};
+async function removeOrn(u){
+  try{const d=await store.get(treeId);d.ornaments=(d.ornaments||[]).filter(o=>o.u.toLowerCase()!==u.toLowerCase());await store.put(treeId,d);tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};renderInfo();redraw()}
+  catch(e){$('#viewErr').textContent="Couldn't remove that one."}
+}
+
+/* ---------- save image ---------- */
+$('#saveBtn').onclick=async()=>{
+  const btn=$('#saveBtn');btn.disabled=true;
+  try{
+    btn.textContent='Preparing';await Promise.all(tree.ornaments.map(ornImg));redraw();btn.textContent='Save image';
+    const c=document.createElement('canvas');c.width=W;c.height=H;compose(c.getContext('2d'),0,true);
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    const fname=((tree.name||'').trim().replace(/[^\w]+/g,'-')||'my')+'-oomfstree.png';
+    const file=new File([blob],fname,{type:'image/png'}),url=URL.createObjectURL(blob);
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){
+      try{await navigator.share({files:[file],title:titleText()});btn.disabled=false;return}catch(e){if(e.name==='AbortError'){btn.disabled=false;return}}
+    }
+    const a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();
+    $('#shotImg').src=url;openModal('#shotModal');
+  }catch(e){$('#viewErr').textContent="Couldn't make the image."}
+  btn.disabled=false;
+};
+
+/* ---------- share ---------- */
+function openShare(){
+  const link=linkFor(treeId);$('#shareLink').value=link;
+  $('#postX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent('hey oomf, add an ornament to my tree')+'&url='+encodeURIComponent(link);
+  openModal('#shareModal');
+}
+$('#copyLink').onclick=async()=>{const b=$('#copyLink');try{await navigator.clipboard.writeText($('#shareLink').value);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}catch(e){$('#shareLink').select()}};
+$('#shareBtn').onclick=openShare;
+$('#addBtn').onclick=openAdd;
+$('#editBtn').onclick=()=>showCreate(true);
+const goHome=e=>{e.preventDefault();history.pushState(null,'',location.pathname);showCreate(false)};
+$('#makeOwn').onclick=goHome;$('#home').onclick=goHome;
+
+/* ---------- modals ---------- */
+function openModal(s){$(s).classList.add('on')}
+function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'))}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
+document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m)closeModals()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeModals()});
+
+/* ---------- tap ornament for name ---------- */
+cvs.addEventListener('click',e=>{
+  const rc=cvs.getBoundingClientRect(),x=(e.clientX-rc.left)*W/rc.width,y=(e.clientY-rc.top)*H/rc.height,tip=$('#tip');
+  let h=null,best=1e9;for(const p of hits){const d=(p.x-x)**2+(p.y-y)**2,lim=Math.max(p.r*1.3,26)**2;if(d<=lim&&d<best){best=d;h=p}}
+  if(!h){tip.style.display='none';return}
+  tip.textContent='@'+h.u;tip.style.left=(h.x*rc.width/W)+'px';tip.style.top=((h.y-h.r)*rc.height/H-8)+'px';tip.style.display='block';
+  clearTimeout(tip._t);tip._t=setTimeout(()=>tip.style.display='none',2500);
+});
+
+/* ---------- routing ---------- */
+function route(){
+  const id=new URLSearchParams(location.search).get('t')||(location.hash.match(/t=([A-Za-z0-9_-]+)/)||[])[1];
+  if(id&&/^[A-Za-z0-9_-]+$/.test(id))openTree(id);else showCreate(false);
+}
+addEventListener('popstate',route);
+const fontsReady=document.fonts?Promise.all([document.fonts.load('italic 100px "Bodoni Moda"'),document.fonts.load('500 22px "Schibsted Grotesk"')]).catch(()=>{}):Promise.resolve();
+fontsReady.then(route);
+}
+</script>
+</body>
+</html>
