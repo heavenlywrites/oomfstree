@@ -7,6 +7,8 @@
 <meta name="description" content="Make a tree. Share the link. Your oomfs become the ornaments.">
 <meta property="og:title" content="hey oomf, add an ornament to my tree">
 <meta property="og:description" content="hey oomf, add an ornament to my tree">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d120f'/%3E%3Crect x='28' y='52' width='8' height='7' fill='%233a2a1f'/%3E%3Cpolygon points='32,14 14,34 50,34' fill='%233a7a52'/%3E%3Cpolygon points='32,14 32,34 50,34' fill='%231f4d33'/%3E%3Cpolygon points='32,22 10,46 54,46' fill='%233a7a52'/%3E%3Cpolygon points='32,22 32,46 54,46' fill='%231f4d33'/%3E%3Cpolygon points='32,30 7,54 57,54' fill='%233a7a52'/%3E%3Cpolygon points='32,30 32,54 57,54' fill='%231f4d33'/%3E%3Cpolygon points='32,3 34.6,9.4 41.5,9.9 36.2,14.3 37.9,21 32,17.4 26.1,21 27.8,14.3 22.5,9.9 29.4,9.4' fill='%23e8c35a'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,500;1,400;1,500&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
@@ -122,6 +124,7 @@ input::placeholder{color:var(--dim)}
 .spec>div.full{grid-template-columns:minmax(0,1fr);gap:10px}
 @media (max-width:600px){.sw button,.sw label{max-width:34px}}
 @media (max-width:400px){.names{columns:1}.spec>div{grid-template-columns:76px minmax(0,1fr)}}
+.intro{max-width:720px;margin:-8px 0 24px;color:var(--mute);font-size:13px;line-height:1.6;text-wrap:pretty}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -131,6 +134,7 @@ input::placeholder{color:var(--dim)}
     <a class="logo" href="./" id="home">oomfstree.com</a>
   </header>
 
+  <p class="intro" id="intro" hidden>Christmas is coming up! Have your X followers add an ornament to your tree. First customize your tree, then copy the link and share it on X. Your followers add themselves as ornaments on your tree. Open the link you shared anytime to see your tree's progress, and save an image of your tree whenever you want to share it.</p>
   <main class="stage">
     <div class="frame"><i></i>
       <div class="canvasbox">
@@ -494,11 +498,11 @@ function showCreate(edit){
   if(!edit){treeId=null;tree={...DEFAULT,ornaments:[]}}
   $('#createTitle').innerHTML=edit?'edit <em>tree</em>':'start a <em>tree</em>';
   $('#createBtn').textContent=edit?'Save changes':'Create link';
-  $('#createPanel').hidden=false;$('#viewPanel').hidden=true;$('#makeOwn').hidden=true;$('#createErr').textContent='';
+  $('#createPanel').hidden=false;$('#viewPanel').hidden=true;$('#makeOwn').hidden=true;$('#createErr').textContent='';$('#intro').hidden=!!edit;
   syncForm();redraw();
 }
 function showView(){
-  mode='view';$('#createPanel').hidden=true;$('#viewPanel').hidden=false;$('#makeOwn').hidden=isOwner();
+  mode='view';$('#intro').hidden=true;$('#createPanel').hidden=true;$('#viewPanel').hidden=false;$('#makeOwn').hidden=isOwner();
   renderInfo();redraw();clearInterval(pollTimer);pollTimer=setInterval(refresh,30000);
 }
 async function refresh(){
@@ -507,7 +511,7 @@ async function refresh(){
 }
 document.addEventListener('visibilitychange',refresh);
 async function openTree(id){
-  treeId=id;$('#loading').hidden=false;$('#createPanel').hidden=true;$('#viewPanel').hidden=true;
+  treeId=id;$('#intro').hidden=true;$('#loading').hidden=false;$('#createPanel').hidden=true;$('#viewPanel').hidden=true;
   try{
     const d=await store.get(id);$('#loading').hidden=true;
     if(!d){showCreate(false);$('#createErr').textContent="That tree doesn't exist anymore. Start a new one.";return}
