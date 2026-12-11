@@ -25,6 +25,10 @@ button,input{font:inherit;color:inherit}
 .wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 max(4vw,16px) 56px}
 .serif{font-family:"Bodoni Moda",Georgia,serif;font-weight:400}
 
+.counts{margin:-8px 0 22px}
+.counts p{margin:0;font-family:"Bodoni Moda",Georgia,serif;font-size:22px;line-height:1.2;color:var(--ink)}
+.counts b{font-weight:400;font-variant-numeric:tabular-nums}
+.counts small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px;border-bottom:1px solid var(--line);margin-bottom:28px}
 .logo{font-family:"Bodoni Moda",Georgia,serif;font-style:italic;font-size:19px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
 .logo i{display:inline-block;width:7px;height:7px;background:var(--hot);border-radius:50%;margin-left:3px;vertical-align:3px}
@@ -157,6 +161,7 @@ input::placeholder{color:var(--dim)}
     </nav>
   </header>
 
+  <div class="counts" id="counts" hidden><p><b id="cVis"></b> visitors</p><small id="cTrees"></small></div>
   <aside class="howto" id="howto" hidden>
     <button class="howtab" id="howTab" aria-expanded="true" aria-controls="howCard">How it works</button>
     <div class="howcard" id="howCard">
@@ -310,8 +315,17 @@ const today=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/N
 function track(metric){try{fetch(DB+'/stats/'+today()+'/'+metric+'.json',{method:'PUT',body:'{".sv":{"increment":1}}',keepalive:true}).catch(()=>{})}catch(e){}}
 if(!new URLSearchParams(location.search).has('stats')){
   track('views');
-  try{if(localStorage.getItem('oomfs_seen')!==today()){track('visitors');localStorage.setItem('oomfs_seen',today())}}catch(e){track('visitors')}
+  try{if(localStorage.getItem('oomfs_seen')!==today()){track('visitors');bumpTotal('visitors');localStorage.setItem('oomfs_seen',today())}}catch(e){}
 }
+function bumpTotal(m){try{fetch(DB+'/totals/'+m+'.json',{method:'PUT',body:'{".sv":{"increment":1}}',keepalive:true}).then(()=>{if(m==='trees')loadTotals()}).catch(()=>{})}catch(e){}}
+async function loadTotals(){
+  try{const t=await (await fetch(DB+'/totals.json',{cache:'no-store'})).json();if(!t)return;
+    document.getElementById('cVis').textContent=(+t.visitors||0).toLocaleString();
+    document.getElementById('cTrees').textContent=(+t.trees||0).toLocaleString()+' trees created';
+    document.getElementById('counts').hidden=new URLSearchParams(location.search).has('stats');
+  }catch(e){}
+}
+loadTotals();
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -545,7 +559,7 @@ $('#createBtn').onclick=async()=>{
       const latest=await store.get(treeId);tree={...DEFAULT,...latest,ornaments:cleanList(latest.ornaments)};showView();
     }else{
       const style=pick(tree);
-      const id=await store.create(style);track('trees');
+      const id=await store.create(style);track('trees');bumpTotal('trees');
       treeId=id;tree={...DEFAULT,...style,owner:myId(),ornaments:[]};history.replaceState(null,'','?t='+id);showView();openShare();
     }
   }catch(e){err.textContent="Couldn't save. Check your connection and try again."}
