@@ -223,10 +223,9 @@ input::placeholder{color:var(--dim)}
   <div class="sheet">
     <button class="x" data-close aria-label="Close">×</button>
     <h1 id="addH">Become an <em>ornament</em></h1>
-    <p>Your X username. We fetch the picture.</p>
+    <p>Your X username. We use your X profile picture.</p>
     <div class="at"><span>@</span><input type="text" id="uname" maxlength="40" placeholder="username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="X username"></div>
     <div class="pv"><div class="ball" id="pvBall">?</div><small id="pvMsg">Preview</small></div>
-    <div id="upWrap" hidden><label class="btn plain up" for="upFile">Upload a picture instead</label><input type="file" id="upFile" accept="image/*" hidden></div>
     <div class="stack"><button class="btn hot" id="hangBtn">Add it</button></div>
     <div class="err" id="addErr"></div>
   </div>
@@ -619,9 +618,11 @@ async function openTree(id){
 }
 
 /* ---------- add ornament ---------- */
-let pvTimer,upData=null,picFailed=false;
+let pvTimer;
+const noPic=u=>"We couldn't find @"+u+"'s X picture. Check the username, or try again in a minute.";
+function forgetPic(u){imgCache.delete(u.toLowerCase())}
 const taken=u=>tree.ornaments.some(o=>o.u.toLowerCase()===u.toLowerCase());
-function resetPv(){$('#upWrap label').textContent='Upload a picture instead';upData=null;picFailed=false;$('#upWrap').hidden=true;$('#upFile').value='';$('#pvBall').textContent='?';$('#pvMsg').textContent='Preview'}
+function resetPv(){$('#pvBall').textContent='?';$('#pvMsg').textContent='Preview'}
 function openAdd(){if(mineOrn())return;$('#uname').value='';resetPv();$('#addErr').textContent='';openModal('#addModal');setTimeout(()=>$('#uname').focus(),60)}
 $('#uname').oninput=()=>{
   clearTimeout(pvTimer);resetPv();$('#addErr').textContent='';
@@ -632,17 +633,7 @@ $('#uname').oninput=()=>{
   msg.textContent='Fetching picture';
   pvTimer=setTimeout(async()=>{const im=await getAvatar(u);if(cleanUser($('#uname').value)!==u)return;ball.innerHTML='';
     if(im){const i=document.createElement('img');i.src=im.src;i.alt='';ball.appendChild(i);msg.textContent='@'+u}
-    else{picFailed=true;ball.textContent=u[0].toUpperCase();msg.textContent="Couldn't get your X picture. Upload one, or hang as your initial.";$('#upWrap').hidden=false}},600);
-};
-$('#upFile').onchange=async e=>{
-  const f=e.target.files&&e.target.files[0];if(!f)return;
-  try{
-    const url=URL.createObjectURL(f);const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
-    const c=document.createElement('canvas');c.width=c.height=112;const g=c.getContext('2d'),m=Math.min(im.naturalWidth,im.naturalHeight);
-    g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,112,112);URL.revokeObjectURL(url);
-    upData=c.toDataURL('image/jpeg',.72);
-    const ball=$('#pvBall');ball.innerHTML='';const i=document.createElement('img');i.src=upData;i.alt='';ball.appendChild(i);$('#pvMsg').textContent='Using your upload';$('#upWrap label').textContent='Change picture';
-  }catch(err){$('#addErr').textContent="That picture didn't work. Try another."}
+    else{forgetPic(u);ball.textContent='!';msg.textContent='';$('#addErr').textContent=noPic(u)}},600);
 };
 $('#uname').onkeydown=e=>{if(e.key==='Enter')$('#hangBtn').click()};
 $('#hangBtn').onclick=async()=>{
@@ -653,7 +644,7 @@ $('#hangBtn').onclick=async()=>{
   const xpic=await getAvatar(u);
   const orn={u,at:Date.now()};
   if(xpic){try{const c=document.createElement('canvas');c.width=c.height=72;c.getContext('2d').drawImage(xpic,0,0,72,72);orn.p=c.toDataURL('image/jpeg',.72)}catch(e){}}
-  else if(picFailed&&upData)orn.p=upData;
+  if(!orn.p){forgetPic(u);err.textContent=noPic(u);btn.disabled=false;btn.textContent='Add it';return}
   try{
     let ok=false;
     try{await store.add(treeId,orn);ok=true}catch(e){}
