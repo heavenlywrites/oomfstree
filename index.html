@@ -132,6 +132,17 @@ input::placeholder{color:var(--dim)}
 .howcard h2{font-family:"Bodoni Moda",Georgia,serif;font-weight:400;font-size:22px;margin:0 0 10px;color:var(--ink)}
 .howcard p{margin:0;color:var(--mute);font-size:13px;line-height:1.6}
 .howcard .x{top:4px;right:4px}
+.stage.solo{grid-template-columns:minmax(0,1fr)}.stage.solo>.frame{display:none}
+.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.totals div{border:1px solid var(--line2);border-radius:12px;padding:12px 14px}
+.totals b{display:block;font-family:"Bodoni Moda",Georgia,serif;font-weight:400;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.totals span{color:var(--mute);font-size:11px}
+.stattab{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.stattab th,.stattab td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
+.stattab th:first-child,.stattab td:first-child{text-align:left}
+.stattab th{color:var(--mute);font-weight:500;font-size:11px}
+.mute{color:var(--mute)}
+@media (max-width:480px){.totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -192,6 +203,12 @@ input::placeholder{color:var(--dim)}
       </div>
       <ul class="names" id="chips" hidden></ul>
       <div class="err" id="viewErr"></div>
+    </section>
+    <section id="statsPanel" hidden>
+      <h1>site <em>stats</em></h1>
+      <div class="totals" id="statTotals"></div>
+      <table class="stattab"><thead><tr><th>Day</th><th>Views</th><th>Visitors</th><th>Trees</th><th>Ornaments</th></tr></thead><tbody id="statRows"></tbody></table>
+      <p class="mute" id="statMsg"></p>
     </section>
   </main>
 </div>
@@ -287,6 +304,14 @@ const store={
     if(!r.ok)throw new Error('remove '+r.status);
   }
 };
+
+/* ---------- visitor counting (anonymous totals only) ---------- */
+const today=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}};
+function track(metric){try{fetch(DB+'/stats/'+today()+'/'+metric+'.json',{method:'PUT',body:'{".sv":{"increment":1}}',keepalive:true}).catch(()=>{})}catch(e){}}
+if(!new URLSearchParams(location.search).has('stats')){
+  track('views');
+  try{if(localStorage.getItem('oomfs_seen')!==today()){track('visitors');localStorage.setItem('oomfs_seen',today())}}catch(e){track('visitors')}
+}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -520,7 +545,7 @@ $('#createBtn').onclick=async()=>{
       const latest=await store.get(treeId);tree={...DEFAULT,...latest,ornaments:cleanList(latest.ornaments)};showView();
     }else{
       const style=pick(tree);
-      const id=await store.create(style);
+      const id=await store.create(style);track('trees');
       treeId=id;tree={...DEFAULT,...style,owner:myId(),ornaments:[]};history.replaceState(null,'','?t='+id);showView();openShare();
     }
   }catch(e){err.textContent="Couldn't save. Check your connection and try again."}
@@ -612,7 +637,7 @@ $('#hangBtn').onclick=async()=>{
     const d=await store.get(treeId);if(!d)throw new Error('gone');
     tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};
     const me=myId(),hit=tree.ornaments.find(o=>o.u.toLowerCase()===u.toLowerCase());
-    if(ok&&hit&&hit.by===me){closeModals();$('#viewErr').textContent=''}
+    if(ok&&hit&&hit.by===me){closeModals();$('#viewErr').textContent='';track('ornaments')}
     else if(hit)err.textContent='@'+u+' is taken. Add a different one.';
     else if(tree.ornaments.length>=MAX)err.textContent='This tree is full ('+MAX+' max).';
     else err.textContent="Couldn't add it. Try again.";
@@ -689,7 +714,25 @@ cvs.addEventListener('click',e=>{
 }
 
 /* ---------- routing ---------- */
+async function showStats(){
+  mode='stats';$('main.stage').classList.add('solo');$('#howto').hidden=true;$('#createPanel').hidden=true;$('#viewPanel').hidden=true;$('#statsPanel').hidden=false;
+  const msg=$('#statMsg');msg.textContent='Loading';
+  if(!sessGet()){msg.textContent='Only the site owner can see stats. Open this page in the browser you made your tree in.';return}
+  try{
+    const tok=await authToken();const r=await fetch(DB+'/stats.json?auth='+tok,{cache:'no-store'});
+    if(r.status===401){msg.textContent='Only the site owner can see stats. Open this page in the browser you made your tree in.';return}
+    const d=(await r.json())||{};const days=Object.keys(d).sort().reverse();const K=['views','visitors','trees','ornaments'];
+    const tot={views:0,visitors:0,trees:0,ornaments:0};days.forEach(k=>K.forEach(m=>tot[m]+=+(d[k][m]||0)));
+    const T=$('#statTotals');T.innerHTML='';
+    [['views','Page views'],['visitors','Visitors'],['trees','Trees made'],['ornaments','Ornaments added']].forEach(([m,l])=>{const c=document.createElement('div');const b=document.createElement('b');b.textContent=tot[m].toLocaleString();const sp=document.createElement('span');sp.textContent=l;c.append(b,sp);T.appendChild(c)});
+    const tb=$('#statRows');tb.innerHTML='';
+    days.forEach(k=>{const tr=document.createElement('tr');[k,...K.map(m=>(+(d[k][m]||0)).toLocaleString())].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+    msg.textContent=days.length?'Counting started '+days[days.length-1]+'. Days are New York time. Visitors counts each browser once per day.':'No visits counted yet.';
+  }catch(e){msg.textContent="Couldn't load stats. Refresh to try again."}
+}
 function route(){
+  if(new URLSearchParams(location.search).has('stats'))return showStats();
+  $('main.stage').classList.remove('solo');$('#statsPanel').hidden=true;
   const id=new URLSearchParams(location.search).get('t')||(location.hash.match(/t=([A-Za-z0-9_-]+)/)||[])[1];
   if(id&&/^[A-Za-z0-9_-]+$/.test(id))openTree(id);else showCreate(false);
 }
