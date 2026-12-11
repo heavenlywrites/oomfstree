@@ -593,11 +593,20 @@ function showCreate(edit){
 }
 function showView(){
   mode='view';$('#howto').hidden=true;$('#createPanel').hidden=true;$('#viewPanel').hidden=false;$('#makeOwn').hidden=isOwner();
-  renderInfo();redraw();clearInterval(pollTimer);pollTimer=setInterval(refresh,30000);
+  renderInfo();redraw();clearInterval(pollTimer);pollTimer=setInterval(refresh,45000);
+}
+async function syncOrnaments(){
+  const r=await fetch(node(treeId,'/o')+'?shallow=true',{cache:'no-store'});if(!r.ok)throw new Error('sync '+r.status);
+  const keys=Object.keys((await r.json())||{});const have=new Map(tree.ornaments.map(o=>[o.u.toLowerCase(),o]));
+  const fresh=keys.filter(k=>!have.has(k));const gone=[...have.keys()].some(k=>!keys.includes(k));
+  if(!fresh.length&&!gone)return false;
+  const got=await Promise.all(fresh.map(k=>fetch(node(treeId,'/o/'+k),{cache:'no-store'}).then(x=>x.ok?x.json():null).catch(()=>null)));
+  const list=keys.map(k=>have.get(k)||got[fresh.indexOf(k)]).filter(Boolean).sort((a,b)=>(a.at||0)-(b.at||0));
+  tree.ornaments=cleanList(list);return true;
 }
 async function refresh(){
   if(mode!=='view'||!treeId||document.hidden)return;
-  try{const d=await store.get(treeId);if(d&&JSON.stringify({...pick(d),o:d.ornaments})!==JSON.stringify({...pick(tree),o:tree.ornaments})){tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};renderInfo();redraw()}}catch(e){}
+  try{if(await syncOrnaments()){renderInfo();redraw()}}catch(e){}
 }
 document.addEventListener('visibilitychange',refresh);
 async function openTree(id){
@@ -643,13 +652,12 @@ $('#hangBtn').onclick=async()=>{
   btn.disabled=true;btn.textContent='Adding';
   const xpic=await getAvatar(u);
   const orn={u,at:Date.now()};
-  if(xpic){try{const c=document.createElement('canvas');c.width=c.height=88;c.getContext('2d').drawImage(xpic,0,0,88,88);orn.p=c.toDataURL('image/jpeg',.78)}catch(e){}}
+  if(xpic){try{const c=document.createElement('canvas');c.width=c.height=72;c.getContext('2d').drawImage(xpic,0,0,72,72);orn.p=c.toDataURL('image/jpeg',.72)}catch(e){}}
   else if(picFailed&&upData)orn.p=upData;
   try{
     let ok=false;
     try{await store.add(treeId,orn);ok=true}catch(e){}
-    const d=await store.get(treeId);if(!d)throw new Error('gone');
-    tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};
+    await syncOrnaments();
     const me=myId(),hit=tree.ornaments.find(o=>o.u.toLowerCase()===u.toLowerCase());
     if(ok&&hit&&hit.by===me){closeModals();$('#viewErr').textContent='';track('ornaments')}
     else if(hit)err.textContent='@'+u+' is taken. Add a different one.';
@@ -660,7 +668,7 @@ $('#hangBtn').onclick=async()=>{
   btn.disabled=false;btn.textContent='Add it';
 };
 async function removeOrn(u,self){
-  try{await store.remove(treeId,u);const d=await store.get(treeId);tree={...DEFAULT,...d,ornaments:cleanList(d.ornaments)};renderInfo();redraw();
+  try{await store.remove(treeId,u);await syncOrnaments();renderInfo();redraw();
     if(self)$('#viewErr').textContent='Removed. You can add yourself again with the right username.'}
   catch(e){$('#viewErr').textContent="Couldn't remove that one."}
 }
