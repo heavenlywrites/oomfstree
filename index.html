@@ -222,6 +222,17 @@ input::placeholder{color:var(--dim)}
 .two .crow>div>.rc{margin:6px 0}
 .two .cl{min-height:40px}
 @media (max-width:360px){.two .crow>div>.rc{margin:4px 0}.two .cl{min-height:36px}.two .crow{grid-template-columns:50px 50px auto}.two .crow.left{grid-template-columns:100px auto}}
+#createPanel .spec>div.two{gap:8px;margin-top:14px;align-items:stretch}
+.two>.half{border:1px solid var(--line2);border-radius:16px;padding:12px 10px 12px;background:rgba(235,231,222,.025)}
+.two .step{display:inline-block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--hot);border:1px solid var(--line2);border-radius:99px;padding:3px 8px}
+.two .grp{margin:8px 0 0;font-size:15px}
+.two .shp button{width:36px;height:36px;border-radius:10px}.two .shp button canvas{width:29px;height:29px}.two .shp{gap:4px}
+.two .crow>div>.rc{margin:4px 0}.two .cl{min-height:36px}
+.two .crow{grid-template-columns:48px 48px auto}.two .crow.left{grid-template-columns:96px auto}
+.two .cl[data-n="3"] .rc,.two .cl[data-n="3"] .clp{width:20px;height:20px}
+.two .cl[data-n="3"]{gap:7px}
+@media (max-width:360px){.two>.half{padding:10px 7px}#createPanel .spec>div.two{gap:6px}.two .shp button{width:32px;height:32px}.two .shp button canvas{width:26px;height:26px}.two .crow>div>.rc{margin:2px 0}.two .cl{min-height:32px}.two .crow{grid-template-columns:44px 44px auto}.two .crow.left{grid-template-columns:88px auto}.two .grp{font-size:14px}}
+@media (min-width:600px){#createPanel .spec>div.two{gap:14px}.two>.half{padding:16px 16px}.two .shp button{width:42px;height:42px}.two .shp button canvas{width:34px;height:34px}.two .crow>div>.rc{margin:7px 0}.two .cl{min-height:42px}.two .crow{grid-template-columns:58px 58px auto}.two .crow.left{grid-template-columns:116px auto}}
 .dwrap{display:grid;gap:4px}
 .dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
 .dnote span{color:var(--hot)}
@@ -267,9 +278,9 @@ input::placeholder{color:var(--dim)}
       <div class="spec">
         <div><label class="k" for="name">Name</label><input type="text" id="name" maxlength="24" placeholder="Whose tree?" autocomplete="off"></div>
         <div class="two">
-          <div class="half"><p class="grp">pick your <em>shapes</em></p>
+          <div class="half"><span class="step">step 1</span><p class="grp">pick your <em>shapes</em></p>
           <div class="srow"><div><span class="k">Topper</span><div class="shp" id="topperSeg"><button type="button" data-v="star" aria-label="Star"><svg viewBox="0 0 40 40"><polygon points="20,4 24.2,15 36,15.5 26.8,22.8 30,34.5 20,28 10,34.5 13.2,22.8 4,15.5 15.8,15" fill="currentColor"/></svg></button><button type="button" data-v="angel" aria-label="Angel"><svg viewBox="0 0 40 40"><polygon points="20,17 6,10 9,24" fill="currentColor" opacity=".55"/><polygon points="20,17 34,10 31,24" fill="currentColor" opacity=".55"/><polygon points="20,15 11,36 29,36" fill="currentColor"/><circle cx="20" cy="11" r="5" fill="currentColor"/><ellipse cx="20" cy="4.5" rx="6" ry="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><button type="button" data-v="bow" aria-label="Bow"><svg viewBox="0 0 40 40"><polygon points="20,18 4,8 4,26" fill="currentColor"/><polygon points="20,18 36,8 36,26" fill="currentColor" opacity=".7"/><polygon points="20,18 12,34 15,31 17,35" fill="currentColor" opacity=".7"/><polygon points="20,18 28,34 25,31 23,35" fill="currentColor"/><rect x="16.5" y="14.5" width="7" height="8" fill="currentColor"/></svg></button></div></div><div><span class="k">Ornaments</span><div class="shp" id="oshapeSeg"><button type="button" data-v="circle" aria-label="Circle"><svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="13" fill="currentColor"/><rect x="17" y="5" width="6" height="4" fill="currentColor"/></svg></button><button type="button" data-v="heart" aria-label="Heart"><svg viewBox="0 0 40 40"><path d="M20 34 C6 24 8 10 20 15 C32 10 34 24 20 34Z" fill="currentColor"/><rect x="17" y="7" width="6" height="4" fill="currentColor"/></svg></button><button type="button" data-v="star" aria-label="Star"><svg viewBox="0 0 40 40"><polygon points="20,7 24,17 35,17.5 26.5,24 29.5,35 20,29 10.5,35 13.5,24 5,17.5 16,17" fill="currentColor"/></svg></button></div></div></div></div>
-          <div class="half"><p class="grp">pick your <em>colors</em></p>
+          <div class="half"><span class="step">step 2</span><p class="grp">pick your <em>colors</em></p>
           <div class="crow"><div id="topperColorWrap"><span class="k">Topper</span><label class="rc" title="Pick a color"><input type="color" id="topC" aria-label="Topper color"><span></span></label></div><div><span class="k">Tree</span><label class="rc" title="Pick a color"><input type="color" id="treeC" aria-label="Tree color"><span></span></label></div><div><span class="k">Sky</span><label class="rc" title="Pick a color"><input type="color" id="bgC" aria-label="Sky color"><span></span></label></div></div>
           <div class="crow left"><div><span class="k">Presents</span><div class="cl" id="presPick"></div></div><div><span class="k">Lights</span><div class="cl" id="lightPick"></div></div></div></div>
         </div>
