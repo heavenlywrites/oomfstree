@@ -387,7 +387,7 @@ input::placeholder{color:var(--dim)}
   <div class="sheet favsheet">
     <button class="x" data-close aria-label="Close">×</button>
     <h1 id="favH">founder's <em>favorites</em></h1>
-    <p>Ten trees we love. Tap one to visit.</p>
+    <p>Ten trees we love. Tap one to visit its maker on X.</p>
     <div class="favgrid" id="favGrid"></div>
   </div>
 </div>
@@ -962,18 +962,28 @@ const FAVS=[
   {t:'-P8boOCT3xYkQLKbciWL',u:'flowers_andfae'}
 ];
 let favBuilt=false;
-async function favThumb(st){
+const favLive=[];let favRAF=0;
+function favLayers(st){
   const keep=tree;tree={...DEFAULT,...st,ornaments:[]};
-  try{drawBase();drawTop();const c=document.createElement('canvas');c.width=W;c.height=H;compose(c.getContext('2d'),0,true);
-    const t=document.createElement('canvas');t.width=432;t.height=540;t.getContext('2d').drawImage(c,0,0,432,540);return t}
+  try{drawBase();drawTop();const mk=src=>{const c=document.createElement('canvas');c.width=FW;c.height=FH;c.getContext('2d').drawImage(src,0,0,FW,FH);return c};
+    return{st:{...DEFAULT,...st,ornaments:[]},b:mk(base),t:mk(topL)}}
   finally{tree=keep;redraw()}
+}
+const FW=360,FH=450,FK=FW/1080;
+function favFrame(now){
+  if(!$('#favModal').classList.contains('on')){favRAF=0;return}
+  favRAF=requestAnimationFrame(favFrame);if(now-(favFrame.l||0)<50)return;favFrame.l=now;
+  const keep=tree;
+  try{for(const f of favLive){const g=f.c.getContext('2d');tree=f.L.st;g.setTransform(1,0,0,1,0,0);g.drawImage(f.L.b,0,0);
+    g.setTransform(FK,0,0,FK,0,0);drawLights(g,now,reduce);g.setTransform(1,0,0,1,0,0);g.drawImage(f.L.t,0,0);g.setTransform(FK,0,0,FK,0,0);drawSnow(g,now,reduce)}}
+  finally{tree=keep}
 }
 async function buildFavs(){
   if(favBuilt)return;favBuilt=true;const grid=$('#favGrid');grid.innerHTML='';
   if(!FAVS.length){grid.outerHTML='<p id="favGrid">Coming soon.</p>';return}
   for(const f of FAVS){
-    const a=document.createElement('a');a.className='fav';a.href='?t='+encodeURIComponent(f.t);
-    const th=document.createElement('canvas');th.className='th';th.width=432;th.height=540;
+    const a=document.createElement('a');a.className='fav';a.href='https://x.com/'+encodeURIComponent(f.u);a.target='_blank';a.rel='noopener';
+    const th=document.createElement('canvas');th.className='th';th.width=FW;th.height=FH;
     const who=document.createElement('div');who.className='who';
     const im=new Image();im.alt='';im.referrerPolicy='no-referrer';const urls=avatarUrls(encodeURIComponent(f.u));let k=0;im.onerror=()=>{if(++k<urls.length)im.src=urls[k];else im.replaceWith(document.createElement('i'))};im.src=urls[0];
     const tx=document.createElement('div');const nb=document.createElement('b');nb.textContent='@'+f.u;const sm=document.createElement('small');sm.textContent='\u00a0';tx.append(nb,sm);
@@ -982,11 +992,11 @@ async function buildFavs(){
       const [sr,or]=await Promise.all([fetch(node(f.t,'/s'),{cache:'no-store'}),fetch(node(f.t,'/o')+'?shallow=true',{cache:'no-store'})]);
       const st=sr.ok?await sr.json():null,ok=or.ok?await or.json():null;
       const n=ok?Object.keys(ok).length:0;sm.textContent=n.toLocaleString()+(n===1?' ornament':' ornaments');
-      if(st){const t=await favThumb(st);th.getContext('2d').drawImage(t,0,0)}
+      if(st){favLive.push({c:th,L:favLayers(st)});if(!favRAF)favRAF=requestAnimationFrame(favFrame)}
     }catch(e){}})();
   }
 }
-$('#favBtn').onclick=()=>{openModal('#favModal');buildFavs()};
+$('#favBtn').onclick=()=>{openModal('#favModal');buildFavs();if(favLive.length&&!favRAF)favRAF=requestAnimationFrame(favFrame)};
 
 function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));if(window.__nudgeDonate){window.__nudgeDonate=false;const d=$('#donateBtn');d.classList.remove('nudge');void d.offsetWidth;d.classList.add('nudge');$('#donateNote').hidden=false}}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
