@@ -233,6 +233,11 @@ input::placeholder{color:var(--dim)}
 .two .cl[data-n="3"]{gap:7px}
 @media (max-width:360px){.two>.half{padding:10px 7px}#createPanel .spec>div.two{gap:6px}.two .shp button{width:32px;height:32px}.two .shp button canvas{width:26px;height:26px}.two .crow>div>.rc{margin:2px 0}.two .cl{min-height:32px}.two .crow{grid-template-columns:44px 44px auto}.two .crow.left{grid-template-columns:88px auto}.two .grp{font-size:14px}}
 @media (min-width:600px){#createPanel .spec>div.two{gap:14px}.two>.half{padding:16px 16px}.two .shp button{width:42px;height:42px}.two .shp button canvas{width:34px;height:34px}.two .crow>div>.rc{margin:7px 0}.two .cl{min-height:42px}.two .crow{grid-template-columns:58px 58px auto}.two .crow.left{grid-template-columns:116px auto}}
+.two .crow,.two .crow:not(.left){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.two .crow.left{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.two .crow>div,.two .crow.left>div{align-items:center!important}
+.two .cl{justify-content:center}
+.two .k{text-align:center}
 .dwrap{display:grid;gap:4px}
 .dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
 .dnote span{color:var(--hot)}
