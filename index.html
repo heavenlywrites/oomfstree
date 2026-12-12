@@ -271,6 +271,12 @@ input::placeholder{color:var(--dim)}
 .fav .who b{font-weight:500;font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .fav .who small{display:block;color:var(--mute);font-size:10px}
 .fav .who div{min-width:0}
+.btn.hot:not([disabled]),.howtab{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff3c4 0%,#f1cf6e 30%,#c9972f 52%,#e6bb55 72%,#fbe7a6 100%);border-color:#fff0bd;color:#3a2806;text-shadow:0 1px 0 rgba(255,245,210,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(90,55,0,.35),0 2px 10px rgba(0,0,0,.35)}
+.howtab{background:linear-gradient(90deg,#fbe7a6 0%,#e6bb55 28%,#c9972f 48%,#f1cf6e 70%,#fff3c4 100%)}
+.btn.hot:not([disabled])::before,.howtab::before{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-20deg);animation:shine 3.8s ease-in-out infinite;pointer-events:none}
+.howtab::before{animation-delay:1.2s}
+@media (prefers-reduced-motion:reduce){.btn.hot::before,.howtab::before{animation:none}}
 .dwrap{display:grid;gap:4px}
 .dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
 .dnote span{color:var(--hot)}
