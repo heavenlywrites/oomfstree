@@ -254,6 +254,23 @@ input::placeholder{color:var(--dim)}
 .snowSeg button{height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(235,231,222,.04);color:var(--mute);font:inherit;font-size:15px;cursor:pointer}
 .snowSeg button span{color:#cfe3ff}
 .snowSeg button[aria-pressed=true]{border:2px solid var(--ink);color:var(--ink);background:rgba(235,231,222,.08)}
+.favwrap{display:flex;justify-content:center;margin:-8px 0 20px}
+.silver{position:relative;overflow:hidden;height:38px;padding:0 20px;border-radius:99px;border:1px solid #f4f6f8;cursor:pointer;font:inherit;font-size:13px;font-weight:600;letter-spacing:.02em;color:#2a2f35;
+  background:linear-gradient(180deg,#fbfcfd 0%,#d5dae0 38%,#aeb5bd 52%,#cfd5db 70%,#eef1f4 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(0,0,0,.18),0 2px 10px rgba(0,0,0,.35);text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.silver::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:shine 3.8s ease-in-out infinite}
+@keyframes shine{0%,62%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.silver::after{animation:none}}
+.favsheet{width:min(560px,100%)}
+.favgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fav{display:block;border:1px solid var(--line2);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;background:var(--bg)}
+.fav:hover{border-color:var(--ink)}
+.fav .th{display:block;width:100%;aspect-ratio:4/5;background:#0d120f}
+.fav .who{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.fav .who img,.fav .who i{width:26px;height:26px;border-radius:50%;flex:none;object-fit:cover;background:var(--line)}
+.fav .who b{font-weight:500;font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.fav .who small{display:block;color:var(--mute);font-size:10px}
+.fav .who div{min-width:0}
 .dwrap{display:grid;gap:4px}
 .dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
 .dnote span{color:var(--hot)}
@@ -276,6 +293,7 @@ input::placeholder{color:var(--dim)}
   </header>
 
   <div class="counts" id="counts" hidden><p><b id="cVis"></b> visitors</p><small id="cTrees"></small></div>
+  <div class="favwrap"><button class="silver" id="favBtn" type="button">founder's favorites</button></div>
   <aside class="howto" id="howto" hidden>
     <button class="howtab" id="howTab" aria-expanded="true" aria-controls="howCard">How it works</button>
     <div class="howcard" id="howCard">
@@ -361,6 +379,16 @@ input::placeholder{color:var(--dim)}
     <p>Post it. Open it anytime to see who's on it.</p>
     <div class="linkbox"><input type="text" id="shareLink" readonly aria-label="Tree link"><button id="copyLink">Copy</button></div>
     <a class="btn" id="postX" target="_blank" rel="noopener">Post on X</a>
+  </div>
+</div>
+
+<!-- FOUNDER'S FAVORITES -->
+<div class="modal" id="favModal" role="dialog" aria-modal="true" aria-labelledby="favH">
+  <div class="sheet favsheet">
+    <button class="x" data-close aria-label="Close">×</button>
+    <h1 id="favH">founder's <em>favorites</em></h1>
+    <p>Ten trees we love. Tap one to visit.</p>
+    <div class="favgrid" id="favGrid"></div>
   </div>
 </div>
 
@@ -920,6 +948,46 @@ $('#makeOwn').onclick=goHome;$('#home').onclick=goHome;
 
 /* ---------- modals ---------- */
 function openModal(s){$(s).classList.add('on')}
+/* ---------- founder's favorites ---------- */
+const FAVS=[
+  {t:'-P8c44O5eV4Hs5tuVYlH',u:'swiftiereadsxo'},
+  {t:'-P8c2pXhcmOOHhPdMPD8',u:'peronlicha'},
+  {t:'-P8bgVh2Y4T8K3TlEUow',u:'poseymosey'},
+  {t:'-P8bgf75peCK4P2E1aSr',u:'skarsgrdx'},
+  {t:'-P8belU3eZ47jy9TzWy4',u:'lynxxwwq'},
+  {t:'-P8bhwZQ-zwJwoaIWAul',u:'Talia_Tally_'},
+  {t:'-P8bfaq0tYNVJ1X99HG6',u:'noqhxa'},
+  {t:'-P8buNmwlOht8fjSeKCs',u:'mdemoroha'},
+  {t:'-P8biFSJDc1-9S_pyx-T',u:'vegavalyrian'},
+  {t:'-P8boOCT3xYkQLKbciWL',u:'flowers_andfae'}
+];
+let favBuilt=false;
+async function favThumb(st){
+  const keep=tree;tree={...DEFAULT,...st,ornaments:[]};
+  try{drawBase();drawTop();const c=document.createElement('canvas');c.width=W;c.height=H;compose(c.getContext('2d'),0,true);
+    const t=document.createElement('canvas');t.width=432;t.height=540;t.getContext('2d').drawImage(c,0,0,432,540);return t}
+  finally{tree=keep;redraw()}
+}
+async function buildFavs(){
+  if(favBuilt)return;favBuilt=true;const grid=$('#favGrid');grid.innerHTML='';
+  if(!FAVS.length){grid.outerHTML='<p id="favGrid">Coming soon.</p>';return}
+  for(const f of FAVS){
+    const a=document.createElement('a');a.className='fav';a.href='?t='+encodeURIComponent(f.t);
+    const th=document.createElement('canvas');th.className='th';th.width=432;th.height=540;
+    const who=document.createElement('div');who.className='who';
+    const im=new Image();im.alt='';im.referrerPolicy='no-referrer';const urls=avatarUrls(encodeURIComponent(f.u));let k=0;im.onerror=()=>{if(++k<urls.length)im.src=urls[k];else im.replaceWith(document.createElement('i'))};im.src=urls[0];
+    const tx=document.createElement('div');const nb=document.createElement('b');nb.textContent='@'+f.u;const sm=document.createElement('small');sm.textContent='\u00a0';tx.append(nb,sm);
+    who.append(im,tx);a.append(th,who);grid.appendChild(a);
+    (async()=>{try{
+      const [sr,or]=await Promise.all([fetch(node(f.t,'/s'),{cache:'no-store'}),fetch(node(f.t,'/o')+'?shallow=true',{cache:'no-store'})]);
+      const st=sr.ok?await sr.json():null,ok=or.ok?await or.json():null;
+      const n=ok?Object.keys(ok).length:0;sm.textContent=n.toLocaleString()+(n===1?' ornament':' ornaments');
+      if(st){const t=await favThumb(st);th.getContext('2d').drawImage(t,0,0)}
+    }catch(e){}})();
+  }
+}
+$('#favBtn').onclick=()=>{openModal('#favModal');buildFavs()};
+
 function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));if(window.__nudgeDonate){window.__nudgeDonate=false;const d=$('#donateBtn');d.classList.remove('nudge');void d.offsetWidth;d.classList.add('nudge');$('#donateNote').hidden=false}}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
 document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m)closeModals()});
