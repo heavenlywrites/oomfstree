@@ -719,14 +719,14 @@ function colorList(el,get,set,label,mixed,dflt){
   const mk=(i,c,removable)=>{const w=document.createElement('div');w.className='clw';
     const lab=document.createElement('label');lab.className='rc';lab.title='Pick a '+label+' color';
     const inp=document.createElement('input');inp.type='color';inp.setAttribute('aria-label',label+' color '+(i+1));if(c&&c[0]==='#')inp.value=c;
-    const sp=document.createElement('span');sp.style.background=c==='mix'?'conic-gradient(#c0392b,#e8c35a,#1f6b45,#2e86c1,#e7a3b5,#c0392b)':(c||'');if(!c||(dflt&&dflt()&&c!=='mix'))sp.className='empty';
+    const sp=document.createElement('span');sp.style.background=c==='mix'?'conic-gradient(#c0392b,#e8c35a,#1f6b45,#2e86c1,#e7a3b5,#c0392b)':(c||'');if(!c||c==='mix'||(dflt&&dflt()))sp.className='empty';
     inp.addEventListener('input',()=>{const a=get().filter(x=>x[0]==='#');if(i<a.length)a[i]=inp.value;else a.push(inp.value);set(a.slice(0,3));sp.className='';sp.style.background=inp.value;redraw()});
     inp.addEventListener('change',syncForm);lab.append(inp,sp);w.appendChild(lab);
     if(removable){const x=document.createElement('button');x.type='button';x.className='clx';x.textContent='\u00d7';x.setAttribute('aria-label','Remove '+label+' color');
       x.onclick=()=>{const a=get();a.splice(i,1);set(a.filter(y=>y[0]==='#'));onStyle()};w.appendChild(x)}
     el.appendChild(w)};
   if(mixed){mk(0,'mix',true)}else if(!cols.length){mk(0,'',false)}else{cols.forEach((c,i)=>mk(i,c,true))}
-  if(!mixed&&cols.length<3){const w=document.createElement('div');w.className='clw';const lab=document.createElement('label');lab.className='clp';lab.title='Add another color';
+  if(cols.length<3){const w=document.createElement('div');w.className='clw';const lab=document.createElement('label');lab.className='clp';lab.title='Add another color';
     const inp=document.createElement('input');inp.type='color';inp.setAttribute('aria-label','Add a '+label+' color');const sp=document.createElement('span');sp.textContent='+';
     let idx=null;inp.addEventListener('input',()=>{const a=get();if(idx===null){idx=a.length;a.push(inp.value)}else a[idx]=inp.value;set(a.slice(0,3));redraw()});
     inp.addEventListener('change',syncForm);lab.append(inp,sp);w.appendChild(lab);el.appendChild(w)}
@@ -806,7 +806,7 @@ function renderInfo(){
 }
 function showCreate(edit){
   mode=edit?'edit':'create';clearInterval(pollTimer);
-  if(!edit){treeId=null;tree={...DEFAULT,ornaments:[]};picked.clear()}else{['topColor','tree','bg','lights'].forEach(k=>picked.add(k))}
+  if(!edit){treeId=null;tree={...DEFAULT,presents:'default',ornaments:[]};picked.clear()}else{['topColor','tree','bg','lights'].forEach(k=>picked.add(k))}
   $('#createTitle').innerHTML=edit?'edit <em>tree</em>':'start a <em>tree</em>';
   $('#createBtn').textContent=edit?'Save changes':'Create link';
   $('#createPanel').hidden=false;$('#viewPanel').hidden=true;$('#makeOwn').hidden=true;$('#createErr').textContent='';$('#howto').hidden=!!edit;
