@@ -197,6 +197,12 @@ input::placeholder{color:var(--dim)}
 .clp{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1.5px dashed var(--line2);color:var(--mute);font-size:16px;cursor:pointer}
 .clp input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
 .rc span:empty{background-clip:padding-box}
+.dwrap{display:grid;gap:4px}
+.dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
+.dnote span{color:var(--hot)}
+#donateBtn.nudge{animation:dshake .55s ease-in-out 0s 3,dglow 2.4s ease-in-out 1.6s infinite;border-color:rgba(233,196,106,.7)}
+@keyframes dshake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-3px) rotate(-1deg)}40%{transform:translateX(3px) rotate(1deg)}60%{transform:translateX(-2px) rotate(-.5deg)}80%{transform:translateX(2px) rotate(.5deg)}}
+@keyframes dglow{0%,100%{box-shadow:0 0 0 0 rgba(233,196,106,0)}50%{box-shadow:0 0 14px 2px rgba(233,196,106,.35)}}
 .credit{text-align:center;color:var(--dim);font-size:10px;margin:40px 0 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -255,7 +261,7 @@ input::placeholder{color:var(--dim)}
         <button class="btn plain" id="unBtn" hidden>Remove my ornament</button>
         <button class="btn plain" id="saveBtn">Save image</button>
         <a class="btn plain" href="./" id="makeOwn" hidden>Make your own</a>
-        <a class="btn plain" href="https://obsessing.lol/donate" target="_blank" rel="noopener">Donate</a>
+        <div class="dwrap"><a class="btn plain" id="donateBtn" href="https://obsessing.lol/donate" target="_blank" rel="noopener">Donate</a><p class="dnote" id="donateNote" hidden>anything is appreciated <span aria-hidden="true">&#9825;</span></p></div>
         <div class="pair" id="ownerBtns" hidden><button class="btn plain" id="shareBtn">Share link</button><button class="btn plain" id="editBtn">Edit tree</button></div>
       </div>
       <ul class="names" id="chips" hidden></ul>
@@ -696,7 +702,7 @@ $('#createBtn').onclick=async()=>{
     }else{
       const style=pick(tree);
       const id=await store.create(style);track('trees');bumpTotal('trees');
-      treeId=id;tree={...DEFAULT,...style,owner:myId(),ornaments:[]};history.replaceState(null,'','?t='+id);showView();openShare();
+      treeId=id;tree={...DEFAULT,...style,owner:myId(),ornaments:[]};history.replaceState(null,'','?t='+id);showView();openShare();window.__nudgeDonate=true;
     }
   }catch(e){err.textContent="Couldn't save. Check your connection and try again."}
   btn.disabled=false;btn.textContent=mode==='edit'?'Save changes':'Create link';
@@ -835,7 +841,7 @@ $('#makeOwn').onclick=goHome;$('#home').onclick=goHome;
 
 /* ---------- modals ---------- */
 function openModal(s){$(s).classList.add('on')}
-function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'))}
+function closeModals(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on'));if(window.__nudgeDonate){window.__nudgeDonate=false;const d=$('#donateBtn');d.classList.remove('nudge');void d.offsetWidth;d.classList.add('nudge');$('#donateNote').hidden=false}}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
 document.querySelectorAll('.modal').forEach(m=>m.onclick=e=>{if(e.target===m)closeModals()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeModals()});
