@@ -1052,8 +1052,51 @@ async function showStats(){
     msg.textContent=days.length?'Counting started '+days[days.length-1]+'. Days are New York time. Visitors counts each browser once per day.':'No visits counted yet.';
   }catch(e){msg.textContent="Couldn't load stats. Refresh to try again."}
 }
+
+/* ---------- favorites post image (?favcard) ---------- */
+async function makeFavCard(){
+  const CW=1600,CH=960,TW=240,TH=300,GX=30,GY=30,x0=(CW-(5*TW+4*GX))/2,y0=132,LH=70;
+  const c=document.createElement('canvas');c.width=CW;c.height=CH;const g=c.getContext('2d');
+  try{await document.fonts.ready}catch(e){}
+  const data=await Promise.all(FAVS.map(async f=>{
+    let st=null,pic=null;
+    try{const r=await fetch(node(f.t,'/s'),{cache:'no-store'});if(r.ok)st=await r.json()}catch(e){}
+    for(const u of avatarUrls(encodeURIComponent(f.u))){try{pic=await loadOne(u);break}catch(e){}}
+    return{f,st,pic}}));
+  g.fillStyle='#0c100e';g.fillRect(0,0,CW,CH);
+  g.fillStyle='#ebe7de';g.textAlign='center';g.textBaseline='alphabetic';
+  g.font='400 58px "Bodoni Moda", Georgia, serif';const t1="founder's ",t2='favorites';
+  const w1=g.measureText(t1).width;g.font='italic 400 58px "Bodoni Moda", Georgia, serif';const w2=g.measureText(t2).width;
+  g.textAlign='left';g.font='400 58px "Bodoni Moda", Georgia, serif';g.fillText(t1,CW/2-(w1+w2)/2,86);g.font='italic 400 58px "Bodoni Moda", Georgia, serif';g.fillText(t2,CW/2-(w1+w2)/2+w1,86);
+  data.forEach(({f,st,pic},i)=>{
+    const col=i%5,row=Math.floor(i/5),x=x0+col*(TW+GX),y=y0+row*(TH+LH+GY);
+    g.save();g.beginPath();g.roundRect(x,y,TW,TH,18);g.clip();
+    if(st){const L=favLayers(st),k=1080/TW;const keep=tree;tree=L.st;g.drawImage(L.b,x,y,TW,TH);g.translate(x,y);g.scale(TW/1080,TH/1350);drawLights(g,0,true);g.setTransform(1,0,0,1,0,0);g.drawImage(L.t,x,y,TW,TH);g.translate(x,y);g.scale(TW/1080,TH/1350);drawSnow(g,0,true);tree=keep}
+    else{g.fillStyle='#16201b';g.fillRect(x,y,TW,TH)}
+    g.restore();
+    g.strokeStyle='rgba(235,231,222,.28)';g.lineWidth=2;g.beginPath();g.roundRect(x,y,TW,TH,18);g.stroke();
+    // number badge
+    const bx=x+26,by=y+TH-26;const gr=g.createLinearGradient(0,by-18,0,by+18);gr.addColorStop(0,'#fff3c4');gr.addColorStop(.45,'#e6bb55');gr.addColorStop(.55,'#c9972f');gr.addColorStop(1,'#fbe7a6');
+    g.fillStyle=gr;g.beginPath();g.arc(bx,by,17,0,7);g.fill();g.fillStyle='#3a2806';g.font='700 18px "Schibsted Grotesk", system-ui, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),bx,by+1);
+    // pfp + handle
+    const py=y+TH+LH/2+2,pr=21,px=x+pr+2;
+    g.save();g.beginPath();g.arc(px,py,pr,0,7);g.closePath();g.fillStyle='#2a302c';g.fill();if(pic){g.clip();g.drawImage(pic,px-pr,py-pr,pr*2,pr*2)}g.restore();
+    g.strokeStyle='rgba(235,231,222,.35)';g.lineWidth=1.5;g.beginPath();g.arc(px,py,pr,0,7);g.stroke();
+    let fs=21,lab='@'+f.u;const maxW=TW-(pr*2+14);const setF=()=>g.font=`500 ${fs}px "Schibsted Grotesk", system-ui, sans-serif`;setF();
+    while(g.measureText(lab).width>maxW&&fs>15){fs-=.5;setF()}
+    if(g.measureText(lab).width>maxW){while(lab.length>2&&g.measureText(lab+'\u2026').width>maxW)lab=lab.slice(0,-1);lab+='\u2026'}
+    g.fillStyle='#ebe7de';g.textAlign='left';g.textBaseline='middle';g.fillText(lab,px+pr+10,py+1);
+  });
+  g.fillStyle='rgba(235,231,222,.6)';g.font='italic 400 26px "Bodoni Moda", Georgia, serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('oomfstree.com',CW/2,CH-26);
+  return c;
+}
+async function showFavCard(){
+  showCreate(false);$('#shotH').textContent="founder's favorites";$('#shotImg').removeAttribute('src');openModal('#shotModal');
+  const c=await makeFavCard();$('#shotImg').src=c.toDataURL('image/png');
+}
 function route(){
   if(new URLSearchParams(location.search).has('stats'))return showStats();
+  if(new URLSearchParams(location.search).has('favcard'))return showFavCard();
   $('main.stage').classList.remove('solo');$('#statsPanel').hidden=true;
   const id=new URLSearchParams(location.search).get('t')||(location.hash.match(/t=([A-Za-z0-9_-]+)/)||[])[1];
   if(id&&/^[A-Za-z0-9_-]+$/.test(id))openTree(id);else showCreate(false);
