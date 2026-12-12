@@ -215,7 +215,7 @@ input::placeholder{color:var(--dim)}
         <div class="full"><span class="k">Tree colour</span><div class="sw" id="treeSw"></div></div>
         <div class="full"><span class="k">Background</span><div class="sw" id="bgSw"></div></div>
         <div class="full"><span class="k">Lights</span><div class="lc" id="lightPick"><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="0" aria-label="Light color 1"><span>+</span></label><button type="button" class="lcx" data-i="0" aria-label="Remove light color 1">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="1" aria-label="Light color 2"><span>+</span></label><button type="button" class="lcx" data-i="1" aria-label="Remove light color 2">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="2" aria-label="Light color 3"><span>+</span></label><button type="button" class="lcx" data-i="2" aria-label="Remove light color 3">&times;</button></div><button type="button" class="nolights" id="noLights" aria-pressed="false">No lights</button></div></div>
-        <div><span class="k">Presents</span><div class="seg" id="presSeg"><button data-v="off">None</button><button data-v="on">Under the tree</button></div></div>
+        <div class="full"><span class="k">Presents</span><div class="lc" id="presPick"><div class="lcw"><label class="lci" title="Pick a present color"><input type="color" data-i="0" aria-label="Present color 1"><span>+</span></label><button type="button" class="lcx" data-i="0" aria-label="Remove present color 1">&times;</button></div><div class="lcw"><label class="lci" title="Pick a present color"><input type="color" data-i="1" aria-label="Present color 2"><span>+</span></label><button type="button" class="lcx" data-i="1" aria-label="Remove present color 2">&times;</button></div><div class="lcw"><label class="lci" title="Pick a present color"><input type="color" data-i="2" aria-label="Present color 3"><span>+</span></label><button type="button" class="lcx" data-i="2" aria-label="Remove present color 3">&times;</button></div><button type="button" class="nolights" id="presDefault" aria-pressed="false">Default</button><button type="button" class="nolights" id="presNone" aria-pressed="true">None</button></div></div>
       </div>
       <div class="stack"><button class="btn hot" id="createBtn">Create link</button></div>
       <div class="err" id="createErr"></div>
@@ -378,6 +378,7 @@ const MAX=150;
 const RING=['#ebe7de','#e8c35a','#ff4a2b','#7fa38a','#7cc4ff','#e7a3b5'];
 const RAINBOW=['#ff4a2b','#ffa23c','#ffe066','#5fd18f','#59b6ff','#a67bff','#ff6fb5'];
 const DEFAULT={v:1,name:'',bg:'#0d120f',tree:'#2f6b45',topper:'star',topColor:'#e8c35a',lights:['#ffd27a'],ornaments:[]};
+const presentMode=()=>{const v=tree.presents;if(v===true||v==='default')return 'default';const a=Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[];const c=a.filter(x=>typeof x==='string'&&/^#[0-9a-fA-F]{6}$/.test(x)).slice(0,3);return c.length?c:false};
 const lightColors=()=>{const v=tree.lights;const a=Array.isArray(v)?v:typeof v==='object'&&v?Object.values(v):v==='rainbow'?['#ff4a2b','#5fd18f','#59b6ff']:v==='off'?[]:['#ffd27a'];return a.filter(c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)).slice(0,3)};
 
 let treeId=null,tree={...DEFAULT},mode='create',pollTimer=null,hits=[];
@@ -478,9 +479,14 @@ function drawGift(g,x,top,w,h,c,r){
   g.fillStyle=mix(r,'w',.1);g.fillRect(cx-s*.17,cy-s*.2,s*.34,s*.38);
 }
 const GIFTS=[
- [-312,1228,88,72,'#c0392b','#e8c35a'],[-190,1228,76,90,'#2e86c1','#ebe7de'],[190,1228,84,80,'#6b4aa8','#e8c35a'],[312,1228,92,66,'#e7a3b5','#ffffff'],
- [-250,1294,100,82,'#1f6b45','#ff4a2b'],[-125,1294,92,96,'#e8c35a','#c0392b'],[0,1294,104,74,'#ebe7de','#2e86c1'],[125,1294,90,88,'#c0392b','#ffffff'],[250,1294,96,64,'#2e86c1','#e8c35a']];
-function drawPresents(g){GIFTS.forEach(([cx,by,w,h,c,r])=>drawGift(g,CX+cx-w/2,by-h,w,h,c,r))}
+ [-300,1182,92,78],[-165,1182,100,92],[-30,1182,94,72],[105,1182,98,88],[240,1182,92,76],[365,1182,84,66],[-420,1182,80,62],[-360,1262,108,80],[-225,1262,120,96],[-85,1262,112,70],[55,1262,128,100],[195,1262,110,82],[330,1262,118,90],[55,1150,66,48],[-225,1154,62,44],[330,1160,58,40]];
+const GIFT_PALETTE=['#c0392b','#2e86c1','#e8c35a','#1f6b45','#e7a3b5','#6b4aa8','#ebe7de','#ff8a3d'];
+function giftColors(i,mode){
+  if(mode==='default'){let h=0;for(const ch of (treeId||tree.name||'oomf'))h=(h*31+ch.charCodeAt(0))|0;const r=k=>{const x=Math.sin(h+i*7.13+k*3.7)*10000;return x-Math.floor(x)};
+    const c=GIFT_PALETTE[Math.floor(r(1)*GIFT_PALETTE.length)];let rb=GIFT_PALETTE[Math.floor(r(2)*GIFT_PALETTE.length)];if(rb===c)rb=lum(c)>.6?'#c0392b':'#ebe7de';return [c,rb]}
+  const n=mode.length,c=mode[i%n];const rb=n>1?mode[(i+1)%n]:(lum(c)>.6?mix(c,'b',.45):'#ffffff');return [c,rb];
+}
+function drawPresents(g){const mode=presentMode();if(!mode)return;GIFTS.forEach(([cx,by,w,h],i)=>{const [c,r]=giftColors(i,mode);drawGift(g,CX+cx-w/2,by-h,w,h,c,r)})}
 function drawStar(g,x,y,R,col){
   const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.42:R;p.push([x+Math.cos(a)*r,y+Math.sin(a)*r])}
   g.save();g.shadowColor=col;g.shadowBlur=30;g.beginPath();p.forEach(q=>g.lineTo(...q));g.closePath();g.fillStyle=col;g.fill();g.restore();
@@ -532,7 +538,7 @@ function drawTop(){
     g.textAlign='center';g.textBaseline='top';
     g.save();g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=4;g.fillStyle=`rgba(${ink},.92)`;g.fillText(lab,p.x,p.y+r+base*.25);g.restore();
   });
-  if(tree.presents===true)drawPresents(g);
+  drawPresents(g);
   if(tree.topper==='star')drawStar(g,CX,222,62,tree.topColor);
   if(tree.topper==='angel')drawAngel(g,CX,222,tree.topColor);
   if(tree.topper==='bow')drawBow(g,CX,230,tree.topColor);
@@ -542,7 +548,7 @@ function drawTop(){
   g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=`rgb(${ink})`;g.fillText(t,CX,132);
   // watermark
   g.font='500 22px "Schibsted Grotesk", system-ui, sans-serif';g.fillStyle=`rgba(${ink},.45)`;
-  g.fillText('oomfstree.com',CX,tree.presents===true?1334:1300);
+  g.fillText('oomfstree.com',CX,presentMode()?1318:1300);
 }
 function drawLights(g,time,still){
   const cols=lightColors(),n=cols.length;if(!n)return;let k=0;
@@ -578,14 +584,19 @@ function syncForm(){
     document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===tree[key]));
     $(sel+' label').classList.toggle('on',!list.includes(tree[key]));
   }
-  document.querySelectorAll('#presSeg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='on')===(tree.presents===true))));
+  {const m=presentMode(),cols=Array.isArray(m)?m:[];$('#presDefault').setAttribute('aria-pressed',String(m==='default'));$('#presNone').setAttribute('aria-pressed',String(!m));
+   document.querySelectorAll('#presPick .lcw').forEach((w,i)=>{const c=cols[i],lab=w.querySelector('.lci');w.classList.toggle('set',!!c);lab.classList.toggle('on',!!c);lab.style.background=c||'';if(c)w.querySelector('input').value=c})}
   document.querySelectorAll('#topperSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tree.topper));
   {const cols=lightColors();$('#noLights').setAttribute('aria-pressed',String(!cols.length));document.querySelectorAll('#lightPick .lcw').forEach((w,i)=>{const c=cols[i],lab=w.querySelector('.lci');w.classList.toggle('set',!!c);lab.classList.toggle('on',!!c);lab.style.background=c||'';if(c)w.querySelector('input').value=c})}
   $('#topperColorWrap').hidden=tree.topper==='none';
 }
 function onStyle(){syncForm();redraw()}
 swatches($('#treeSw'),TREE_COLORS,'tree');swatches($('#bgSw'),BG_COLORS,'bg');swatches($('#topSw'),TOP_COLORS,'topColor');
-$('#presSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.presents=v==='on';onStyle()};
+const presCols=()=>{const m=presentMode();return Array.isArray(m)?m.slice():[]};
+document.querySelectorAll('#presPick input').forEach(inp=>inp.addEventListener('input',()=>{const cols=presCols(),i=+inp.dataset.i;if(i<cols.length)cols[i]=inp.value;else cols.push(inp.value);tree.presents=cols.slice(0,3);onStyle()}));
+document.querySelectorAll('#presPick .lcx').forEach(btn=>btn.onclick=()=>{const cols=presCols();cols.splice(+btn.dataset.i,1);tree.presents=cols.length?cols:false;onStyle()});
+$('#presDefault').onclick=()=>{tree.presents='default';onStyle()};
+$('#presNone').onclick=()=>{tree.presents=false;onStyle()};
 $('#topperSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.topper=v;
   if(v==='bow'&&tree.topColor==='#e8c35a')tree.topColor='#ff4a2b';
   if(v==='angel'&&tree.topColor==='#e8c35a')tree.topColor='#ebe7de';
@@ -600,7 +611,7 @@ const mineOrn=()=>{const me=myId();return me?tree.ornaments.find(o=>o.by===me):n
 const linkFor=id=>location.origin+location.pathname+'?t='+id;
 const okPic=p=>typeof p==='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
 const cleanList=l=>(Array.isArray(l)?l:[]).filter(o=>o&&validUser(o.u)).map(o=>{const x={u:o.u,at:o.at,by:typeof o.by==='string'?o.by:null};if(okPic(o.p))x.p=o.p;return x});
-const pick=d=>({presents:d.presents===true,name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:(()=>{const t0=tree;tree={lights:d.lights};const c=lightColors();tree=t0;return c})()});
+const pick=d=>({presents:(()=>{const t0=tree;tree={presents:d.presents};const v=presentMode();tree=t0;return v})(),name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:(()=>{const t0=tree;tree={lights:d.lights};const c=lightColors();tree=t0;return c})()});
 
 $('#createBtn').onclick=async()=>{
   const btn=$('#createBtn'),err=$('#createErr');err.textContent='';
