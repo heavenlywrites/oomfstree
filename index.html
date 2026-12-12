@@ -245,6 +245,10 @@ input::placeholder{color:var(--dim)}
 .nbox .nrow input{height:40px}
 #createPanel .spec>div.two{margin-top:8px}
 @media (min-width:600px){#createPanel .spec>div.nbox{padding:16px}}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nbox .nrow{display:block}
+.nbox .nrow input{height:46px;border:1px solid var(--line2);border-radius:12px;background:rgba(235,231,222,.06);padding:0 14px;font-size:17px}
+.nbox .nrow input:focus{border-color:var(--hot);background:rgba(235,231,222,.09);box-shadow:0 0 0 3px rgba(233,196,106,.15)}
 .dwrap{display:grid;gap:4px}
 .dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
 .dnote span{color:var(--hot)}
@@ -288,7 +292,7 @@ input::placeholder{color:var(--dim)}
     <section id="createPanel" hidden>
       <h1 id="createTitle">start a <em>tree</em></h1>
       <div class="spec">
-        <div class="nbox"><span class="step">step 1</span><p class="grp">name your <em>tree</em></p><div class="nrow"><label class="k" for="name">Name</label><input type="text" id="name" maxlength="24" placeholder="Whose tree?" autocomplete="off"></div></div>
+        <div class="nbox"><span class="step">step 1</span><p class="grp">name your <em>tree</em></p><div class="nrow"><label class="k vh" for="name">Name</label><input type="text" id="name" maxlength="24" placeholder="Whose tree?" autocomplete="off"></div></div>
         <div class="two">
           <div class="half"><span class="step">step 2</span><p class="grp">pick your <em>shapes</em></p>
           <div class="srow"><div><span class="k">Topper</span><div class="shp" id="topperSeg"><button type="button" data-v="star" aria-label="Star"><svg viewBox="0 0 40 40"><polygon points="20,4 24.2,15 36,15.5 26.8,22.8 30,34.5 20,28 10,34.5 13.2,22.8 4,15.5 15.8,15" fill="currentColor"/></svg></button><button type="button" data-v="angel" aria-label="Angel"><svg viewBox="0 0 40 40"><polygon points="20,17 6,10 9,24" fill="currentColor" opacity=".55"/><polygon points="20,17 34,10 31,24" fill="currentColor" opacity=".55"/><polygon points="20,15 11,36 29,36" fill="currentColor"/><circle cx="20" cy="11" r="5" fill="currentColor"/><ellipse cx="20" cy="4.5" rx="6" ry="1.8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button><button type="button" data-v="bow" aria-label="Bow"><svg viewBox="0 0 40 40"><polygon points="20,18 4,8 4,26" fill="currentColor"/><polygon points="20,18 36,8 36,26" fill="currentColor" opacity=".7"/><polygon points="20,18 12,34 15,31 17,35" fill="currentColor" opacity=".7"/><polygon points="20,18 28,34 25,31 23,35" fill="currentColor"/><rect x="16.5" y="14.5" width="7" height="8" fill="currentColor"/></svg></button></div></div><div><span class="k">Ornaments</span><div class="shp" id="oshapeSeg"><button type="button" data-v="circle" aria-label="Circle"><svg viewBox="0 0 40 40"><circle cx="20" cy="21" r="13" fill="currentColor"/><rect x="17" y="5" width="6" height="4" fill="currentColor"/></svg></button><button type="button" data-v="heart" aria-label="Heart"><svg viewBox="0 0 40 40"><path d="M20 34 C6 24 8 10 20 15 C32 10 34 24 20 34Z" fill="currentColor"/><rect x="17" y="7" width="6" height="4" fill="currentColor"/></svg></button><button type="button" data-v="star" aria-label="Star"><svg viewBox="0 0 40 40"><polygon points="20,7 24,17 35,17.5 26.5,24 29.5,35 20,29 10.5,35 13.5,24 5,17.5 16,17" fill="currentColor"/></svg></button></div></div></div></div>
