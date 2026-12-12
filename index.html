@@ -479,7 +479,7 @@ function drawGift(g,x,top,w,h,c,r){
   g.fillStyle=mix(r,'w',.1);g.fillRect(cx-s*.17,cy-s*.2,s*.34,s*.38);
 }
 const GIFTS=[
- [-300,1182,92,78],[-165,1182,100,92],[-30,1182,94,72],[105,1182,98,88],[240,1182,92,76],[365,1182,84,66],[-420,1182,80,62],[-360,1262,108,80],[-225,1262,120,96],[-85,1262,112,70],[55,1262,128,100],[195,1262,110,82],[330,1262,118,90],[55,1150,66,48],[-225,1154,62,44],[330,1160,58,40]];
+ [-228,1204,72,54],[-152,1204,78,62],[-76,1204,70,50],[0,1204,80,60],[76,1204,72,56],[152,1204,78,50],[228,1204,70,58],[-255,1292,100,78],[-153,1292,96,88],[-51,1292,104,72],[51,1292,98,86],[153,1292,102,74],[255,1292,96,82],[-153,1203,58,40],[51,1205,56,38]];
 const GIFT_PALETTE=['#c0392b','#2e86c1','#e8c35a','#1f6b45','#e7a3b5','#6b4aa8','#ebe7de','#ff8a3d'];
 function giftColors(i,mode){
   if(mode==='default'){let h=0;for(const ch of (treeId||tree.name||'oomf'))h=(h*31+ch.charCodeAt(0))|0;const r=k=>{const x=Math.sin(h+i*7.13+k*3.7)*10000;return x-Math.floor(x)};
@@ -548,7 +548,7 @@ function drawTop(){
   g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=`rgb(${ink})`;g.fillText(t,CX,132);
   // watermark
   g.font='500 22px "Schibsted Grotesk", system-ui, sans-serif';g.fillStyle=`rgba(${ink},.45)`;
-  g.fillText('oomfstree.com',CX,presentMode()?1318:1300);
+  g.fillText('oomfstree.com',CX,presentMode()?1334:1300);
 }
 function drawLights(g,time,still){
   const cols=lightColors(),n=cols.length;if(!n)return;let k=0;
