@@ -163,7 +163,9 @@ input::placeholder{color:var(--dim)}
 .tx{margin-left:auto;flex:none;width:14px;height:14px;color:var(--mute)}.tx svg{width:14px;height:14px;fill:currentColor;display:block}
 .tw blockquote{margin:10px 0 0;font-size:13px;line-height:1.45;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.track{animation:none}.marq{overflow-x:auto}.track .dup{display:none}}
-.lc{display:flex;gap:14px}
+.lc{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.nolights{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:none;color:var(--mute);font-size:12px;cursor:pointer}
+.nolights[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .lcw{position:relative}
 .lci{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--line2);cursor:pointer;color:var(--mute);font-size:18px}
 .lci input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
@@ -212,7 +214,7 @@ input::placeholder{color:var(--dim)}
         <div class="full" id="topperColorWrap"><span class="k">Topper colour</span><div class="sw" id="topSw"></div></div>
         <div class="full"><span class="k">Tree colour</span><div class="sw" id="treeSw"></div></div>
         <div class="full"><span class="k">Background</span><div class="sw" id="bgSw"></div></div>
-        <div class="full"><span class="k">Lights &middot; pick up to 3 colors, or none for no lights</span><div class="lc" id="lightPick"><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="0" aria-label="Light color 1"><span>+</span></label><button type="button" class="lcx" data-i="0" aria-label="Remove light color 1">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="1" aria-label="Light color 2"><span>+</span></label><button type="button" class="lcx" data-i="1" aria-label="Remove light color 2">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="2" aria-label="Light color 3"><span>+</span></label><button type="button" class="lcx" data-i="2" aria-label="Remove light color 3">&times;</button></div></div></div>
+        <div class="full"><span class="k">Lights &middot; pick up to 3 colors</span><div class="lc" id="lightPick"><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="0" aria-label="Light color 1"><span>+</span></label><button type="button" class="lcx" data-i="0" aria-label="Remove light color 1">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="1" aria-label="Light color 2"><span>+</span></label><button type="button" class="lcx" data-i="1" aria-label="Remove light color 2">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="2" aria-label="Light color 3"><span>+</span></label><button type="button" class="lcx" data-i="2" aria-label="Remove light color 3">&times;</button></div><button type="button" class="nolights" id="noLights" aria-pressed="false">No lights</button></div></div>
       </div>
       <div class="stack"><button class="btn hot" id="createBtn">Create link</button></div>
       <div class="err" id="createErr"></div>
@@ -561,7 +563,7 @@ function syncForm(){
     $(sel+' label').classList.toggle('on',!list.includes(tree[key]));
   }
   document.querySelectorAll('#topperSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tree.topper));
-  {const cols=lightColors();document.querySelectorAll('#lightPick .lcw').forEach((w,i)=>{const c=cols[i],lab=w.querySelector('.lci');w.classList.toggle('set',!!c);lab.classList.toggle('on',!!c);lab.style.background=c||'';if(c)w.querySelector('input').value=c})}
+  {const cols=lightColors();$('#noLights').setAttribute('aria-pressed',String(!cols.length));document.querySelectorAll('#lightPick .lcw').forEach((w,i)=>{const c=cols[i],lab=w.querySelector('.lci');w.classList.toggle('set',!!c);lab.classList.toggle('on',!!c);lab.style.background=c||'';if(c)w.querySelector('input').value=c})}
   $('#topperColorWrap').hidden=tree.topper==='none';
 }
 function onStyle(){syncForm();redraw()}
@@ -571,6 +573,7 @@ $('#topperSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.topper=
   if(v==='angel'&&tree.topColor==='#e8c35a')tree.topColor='#ebe7de';
   if(v==='star'&&tree.topColor!=='#e8c35a'&&['#ff4a2b','#ebe7de'].includes(tree.topColor))tree.topColor='#e8c35a';onStyle()};
 document.querySelectorAll('#lightPick input').forEach(inp=>inp.addEventListener('input',()=>{const cols=lightColors(),i=+inp.dataset.i;if(i<cols.length)cols[i]=inp.value;else cols.push(inp.value);tree.lights=cols.slice(0,3);onStyle()}));
+$('#noLights').onclick=()=>{tree.lights=[];onStyle()};
 document.querySelectorAll('#lightPick .lcx').forEach(btn=>btn.onclick=()=>{const cols=lightColors();cols.splice(+btn.dataset.i,1);tree.lights=cols;onStyle()});
 $('#name').oninput=e=>{tree.name=e.target.value.slice(0,24);redraw()};
 
