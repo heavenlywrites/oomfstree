@@ -249,6 +249,11 @@ input::placeholder{color:var(--dim)}
 .nbox .nrow{display:block}
 .nbox .nrow input{height:46px;border:1px solid var(--line2);border-radius:12px;background:rgba(235,231,222,.06);padding:0 14px;font-size:17px}
 .nbox .nrow input:focus{border-color:var(--hot);background:rgba(235,231,222,.09);box-shadow:0 0 0 3px rgba(233,196,106,.15)}
+#createPanel .spec>div.sbox{margin-top:8px}
+.snowSeg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.snowSeg button{height:44px;border-radius:12px;border:1px solid var(--line2);background:rgba(235,231,222,.04);color:var(--mute);font:inherit;font-size:15px;cursor:pointer}
+.snowSeg button span{color:#cfe3ff}
+.snowSeg button[aria-pressed=true]{border:2px solid var(--ink);color:var(--ink);background:rgba(235,231,222,.08)}
 .dwrap{display:grid;gap:4px}
 .dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
 .dnote span{color:var(--hot)}
@@ -300,6 +305,7 @@ input::placeholder{color:var(--dim)}
           <div class="crow"><div id="topperColorWrap"><span class="k">Topper</span><label class="rc" title="Pick a color"><input type="color" id="topC" aria-label="Topper color"><span></span></label></div><div><span class="k">Tree</span><label class="rc" title="Pick a color"><input type="color" id="treeC" aria-label="Tree color"><span></span></label></div><div><span class="k">Sky</span><label class="rc" title="Pick a color"><input type="color" id="bgC" aria-label="Sky color"><span></span></label></div></div>
           <div class="crow left"><div><span class="k">Presents</span><div class="cl" id="presPick"></div></div><div><span class="k">Lights</span><div class="cl" id="lightPick"></div></div></div></div>
         </div>
+        <div class="nbox sbox"><span class="step">step 4</span><p class="grp">add some <em>snow</em></p><div class="snowSeg" id="snowSeg"><button type="button" data-v="1" aria-pressed="false"><span>❄</span> snow</button><button type="button" data-v="0" aria-pressed="true">no snow</button></div></div>
       </div>
       <div class="stack"><button class="btn hot" id="createBtn">Create link</button></div>
       <div class="err" id="createErr"></div>
@@ -389,11 +395,12 @@ async function authToken(){
   const j=await r.json();a={uid:j.localId,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};sessSet(a);return a.tok;
 }
 const node=(id,rest='')=>DB+'/trees/'+encodeURIComponent(id)+rest+'.json';
-const STYLE_KEYS=['name','bg','tree','topper','topColor','lights','presents','oshape'];
+const STYLE_KEYS=['name','bg','tree','topper','topColor','lights','presents','oshape','snow'];
 const store={
   async create(style){
     const tok=await authToken();
-    const r=await fetch(DB+'/trees.json?auth='+tok,{method:'POST',body:JSON.stringify({owner:myId(),created:Date.now(),s:style})});
+    let r=await fetch(DB+'/trees.json?auth='+tok,{method:'POST',body:JSON.stringify({owner:myId(),created:Date.now(),s:style})});
+    if(!r.ok&&style.snow){const{snow,...rest}=style;r=await fetch(DB+'/trees.json?auth='+tok,{method:'POST',body:JSON.stringify({owner:myId(),created:Date.now(),s:rest})})}
     if(!r.ok)throw new Error('create '+r.status);
     const j=await r.json();if(!j||!j.name)throw new Error('no id');return j.name;
   },
@@ -410,7 +417,8 @@ const store={
   },
   async saveStyle(id,style){
     const tok=await authToken();
-    const r=await fetch(node(id,'/s')+'?auth='+tok,{method:'PUT',body:JSON.stringify(style)});
+    let r=await fetch(node(id,'/s')+'?auth='+tok,{method:'PUT',body:JSON.stringify(style)});
+    if(!r.ok&&style.snow){const{snow,...rest}=style;r=await fetch(node(id,'/s')+'?auth='+tok,{method:'PUT',body:JSON.stringify(rest)})}
     if(!r.ok)throw new Error('style '+r.status);
   },
   async add(id,o){
@@ -551,6 +559,20 @@ function drawBase(){
   });
   if(lightColors().length){g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=2;
     GARLAND.forEach(s=>{g.beginPath();g.moveTo(s.xa,s.ya);g.quadraticCurveTo(s.cx,s.cy,s.xb,s.yb);g.stroke()})}
+  if(tree.snow)drawSnowGround(g);
+}
+function drawSnowGround(g){
+  const top=y=>1142+Math.sin(y*.011)*7+Math.sin(y*.031+1.3)*4;
+  g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=12)g.lineTo(x,top(x));g.lineTo(W,H);g.closePath();
+  const gr=g.createLinearGradient(0,1130,0,H);gr.addColorStop(0,'#f6f8fb');gr.addColorStop(1,'#d9e2ec');g.fillStyle=gr;g.fill();
+  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=3;g.beginPath();for(let x=0;x<=W;x+=12)x?g.lineTo(x,top(x)):g.moveTo(x,top(x));g.stroke();
+  g.fillStyle='rgba(150,170,195,.18)';for(let i=0;i<9;i++){const x=(i*137+40)%W;g.beginPath();g.ellipse(x,1200+((i*71)%120),70,6,0,0,7);g.fill()}
+}
+const FLAKES=Array.from({length:150},(_,i)=>{const r=Math.random;return{x:r()*W,y:r()*H,s:.6+r()*2.4,v:.03+r()*.05,d:r()*6.28,a:.5+r()*.5}});
+function drawSnow(g,time,still){
+  if(!tree.snow)return;const t=still?0:time;
+  g.save();FLAKES.forEach(f=>{const y=(f.y+t*f.v*f.s*.6)%(H+20)-10,x=(f.x+Math.sin(t*.0012+f.d)*14+W)%W;
+    g.fillStyle=`rgba(255,255,255,${f.a*.9})`;g.beginPath();g.arc(x,y,f.s*1.6,0,7);g.fill()});g.restore();
 }
 function oPath(g,x,y,r,sh){g.beginPath();
   if(sh==='heart'){g.moveTo(x,y+r*.98);g.bezierCurveTo(x-r*1.45,y+r*.02,x-r*.95,y-r*1.12,x,y-r*.4);g.bezierCurveTo(x+r*.95,y-r*1.12,x+r*1.45,y+r*.02,x,y+r*.98);g.closePath();return}
@@ -665,7 +687,7 @@ function drawLights(g,time,still){
     g.fillStyle=mix(c,'w',.5*b);g.beginPath();g.arc(p.x,p.y,5,0,7);g.fill();
   }));
 }
-function compose(g,time,still){g.clearRect(0,0,W,H);g.drawImage(base,0,0);drawLights(g,time,still);g.drawImage(topL,0,0)}
+function compose(g,time,still){g.clearRect(0,0,W,H);g.drawImage(base,0,0);drawLights(g,time,still);g.drawImage(topL,0,0);drawSnow(g,time,still)}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let last=0;function loop(t){requestAnimationFrame(loop);if(t-last<33)return;last=t;compose(ctx,t,reduce)}
 let drawSeq=0;
@@ -688,6 +710,7 @@ function syncForm(){
   $('#name').value=tree.name;
   for(const[id,key]of[['#topC','topColor'],['#treeC','tree'],['#bgC','bg']]){const c=tree[key]||'#000000';$(id).value=c;const sp=$(id).nextElementSibling;sp.style.background=c;sp.className=picked.has(key)?'':'empty'}
   document.querySelectorAll('#oshapeSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(tree.oshape||'circle'))));
+  document.querySelectorAll('#snowSeg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===!!tree.snow)));
   document.querySelectorAll('#topperSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===tree.topper)));
   $('#topperColorWrap').style.visibility=tree.topper==='none'?'hidden':'visible';
 }
@@ -731,6 +754,7 @@ function shapeIcons(){
 }
 function onStyle(){syncForm();redraw()}
 for(const[id,key]of[['#topC','topColor'],['#treeC','tree'],['#bgC','bg']])$(id).addEventListener('input',e=>{picked.add(key);tree[key]=e.target.value;onStyle()});
+$('#snowSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;tree.snow=b.dataset.v==='1';onStyle()};
 $('#oshapeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;tree.oshape=b.dataset.v;onStyle()};
 const presCols=()=>{const m=presentMode();return Array.isArray(m)?m.slice():[]};
 $('#topperSeg').onclick=e=>{const bb=e.target.closest('button');let v=bb&&bb.dataset.v;if(!v)return;if(tree.topper===v)v='none';tree.topper=v;
@@ -744,7 +768,7 @@ const mineOrn=()=>{const me=myId();return me?tree.ornaments.find(o=>o.by===me):n
 const linkFor=id=>location.origin+location.pathname+'?t='+id;
 const okPic=p=>typeof p==='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
 const cleanList=l=>(Array.isArray(l)?l:[]).filter(o=>o&&validUser(o.u)).map(o=>{const x={u:o.u,at:o.at,by:typeof o.by==='string'?o.by:null};if(okPic(o.p))x.p=o.p;return x});
-const pick=d=>({oshape:['heart','star'].includes(d.oshape)?d.oshape:'circle',presents:(()=>{const t0=tree;tree={presents:d.presents};const v=presentMode();tree=t0;return v})(),name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:(()=>{const t0=tree;tree={lights:d.lights};const c=lightColors();tree=t0;return c})()});
+const pick=d=>({oshape:['heart','star'].includes(d.oshape)?d.oshape:'circle',...(d.snow?{snow:true}:{}),presents:(()=>{const t0=tree;tree={presents:d.presents};const v=presentMode();tree=t0;return v})(),name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:(()=>{const t0=tree;tree={lights:d.lights};const c=lightColors();tree=t0;return c})()});
 
 $('#createBtn').onclick=async()=>{
   const btn=$('#createBtn'),err=$('#createErr');err.textContent='';
