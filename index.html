@@ -215,6 +215,7 @@ input::placeholder{color:var(--dim)}
         <div class="full"><span class="k">Tree colour</span><div class="sw" id="treeSw"></div></div>
         <div class="full"><span class="k">Background</span><div class="sw" id="bgSw"></div></div>
         <div class="full"><span class="k">Lights</span><div class="lc" id="lightPick"><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="0" aria-label="Light color 1"><span>+</span></label><button type="button" class="lcx" data-i="0" aria-label="Remove light color 1">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="1" aria-label="Light color 2"><span>+</span></label><button type="button" class="lcx" data-i="1" aria-label="Remove light color 2">&times;</button></div><div class="lcw"><label class="lci" title="Pick a light color"><input type="color" data-i="2" aria-label="Light color 3"><span>+</span></label><button type="button" class="lcx" data-i="2" aria-label="Remove light color 3">&times;</button></div><button type="button" class="nolights" id="noLights" aria-pressed="false">No lights</button></div></div>
+        <div><span class="k">Presents</span><div class="seg" id="presSeg"><button data-v="off">None</button><button data-v="on">Under the tree</button></div></div>
       </div>
       <div class="stack"><button class="btn hot" id="createBtn">Create link</button></div>
       <div class="err" id="createErr"></div>
@@ -304,7 +305,7 @@ async function authToken(){
   const j=await r.json();a={uid:j.localId,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};sessSet(a);return a.tok;
 }
 const node=(id,rest='')=>DB+'/trees/'+encodeURIComponent(id)+rest+'.json';
-const STYLE_KEYS=['name','bg','tree','topper','topColor','lights'];
+const STYLE_KEYS=['name','bg','tree','topper','topColor','lights','presents'];
 const store={
   async create(style){
     const tok=await authToken();
@@ -466,6 +467,20 @@ function drawBase(){
   if(lightColors().length){g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=2;
     GARLAND.forEach(s=>{g.beginPath();g.moveTo(s.xa,s.ya);g.quadraticCurveTo(s.cx,s.cy,s.xb,s.yb);g.stroke()})}
 }
+function drawGift(g,x,top,w,h,c,r){
+  g.fillStyle=c;g.fillRect(x,top,w,h);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x+w/2,top,w/2,h);
+  g.fillStyle=mix(c,'w',.12);g.fillRect(x-4,top-10,w+8,13);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x-4,top+1,w+8,3);
+  const rb=Math.max(6,w*.12);g.fillStyle=r;g.fillRect(x+w/2-rb/2,top-10,rb,h+10);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(x+w/2,top-10,rb/2,h+10);
+  const s=w*.36,cx=x+w/2,cy=top-8,dk=mix(r,'b',.3);
+  [-1,1].forEach(d=>{g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+d*s*1.05,cy-s*.75);g.lineTo(cx+d*s*1.05,cy+s*.35);g.closePath();g.fillStyle=d<0?r:dk;g.fill();
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+d*s*1.05,cy+s*.35);g.lineTo(cx+d*s*.6,cy+s*.08);g.closePath();g.fillStyle='rgba(0,0,0,.25)';g.fill();
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+d*s*.55,cy+s*.95);g.lineTo(cx+d*s*.4,cy+s*.8);g.lineTo(cx+d*s*.28,cy+s*1);g.closePath();g.fillStyle=d<0?dk:r;g.fill()});
+  g.fillStyle=mix(r,'w',.1);g.fillRect(cx-s*.17,cy-s*.2,s*.34,s*.38);
+}
+const GIFTS=[
+ [-312,1228,88,72,'#c0392b','#e8c35a'],[-190,1228,76,90,'#2e86c1','#ebe7de'],[190,1228,84,80,'#6b4aa8','#e8c35a'],[312,1228,92,66,'#e7a3b5','#ffffff'],
+ [-250,1294,100,82,'#1f6b45','#ff4a2b'],[-125,1294,92,96,'#e8c35a','#c0392b'],[0,1294,104,74,'#ebe7de','#2e86c1'],[125,1294,90,88,'#c0392b','#ffffff'],[250,1294,96,64,'#2e86c1','#e8c35a']];
+function drawPresents(g){GIFTS.forEach(([cx,by,w,h,c,r])=>drawGift(g,CX+cx-w/2,by-h,w,h,c,r))}
 function drawStar(g,x,y,R,col){
   const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.42:R;p.push([x+Math.cos(a)*r,y+Math.sin(a)*r])}
   g.save();g.shadowColor=col;g.shadowBlur=30;g.beginPath();p.forEach(q=>g.lineTo(...q));g.closePath();g.fillStyle=col;g.fill();g.restore();
@@ -517,6 +532,7 @@ function drawTop(){
     g.textAlign='center';g.textBaseline='top';
     g.save();g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=4;g.fillStyle=`rgba(${ink},.92)`;g.fillText(lab,p.x,p.y+r+base*.25);g.restore();
   });
+  if(tree.presents===true)drawPresents(g);
   if(tree.topper==='star')drawStar(g,CX,222,62,tree.topColor);
   if(tree.topper==='angel')drawAngel(g,CX,222,tree.topColor);
   if(tree.topper==='bow')drawBow(g,CX,230,tree.topColor);
@@ -526,7 +542,7 @@ function drawTop(){
   g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle=`rgb(${ink})`;g.fillText(t,CX,132);
   // watermark
   g.font='500 22px "Schibsted Grotesk", system-ui, sans-serif';g.fillStyle=`rgba(${ink},.45)`;
-  g.fillText('oomfstree.com',CX,1300);
+  g.fillText('oomfstree.com',CX,tree.presents===true?1334:1300);
 }
 function drawLights(g,time,still){
   const cols=lightColors(),n=cols.length;if(!n)return;let k=0;
@@ -562,12 +578,14 @@ function syncForm(){
     document.querySelectorAll(sel+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===tree[key]));
     $(sel+' label').classList.toggle('on',!list.includes(tree[key]));
   }
+  document.querySelectorAll('#presSeg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='on')===(tree.presents===true))));
   document.querySelectorAll('#topperSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===tree.topper));
   {const cols=lightColors();$('#noLights').setAttribute('aria-pressed',String(!cols.length));document.querySelectorAll('#lightPick .lcw').forEach((w,i)=>{const c=cols[i],lab=w.querySelector('.lci');w.classList.toggle('set',!!c);lab.classList.toggle('on',!!c);lab.style.background=c||'';if(c)w.querySelector('input').value=c})}
   $('#topperColorWrap').hidden=tree.topper==='none';
 }
 function onStyle(){syncForm();redraw()}
 swatches($('#treeSw'),TREE_COLORS,'tree');swatches($('#bgSw'),BG_COLORS,'bg');swatches($('#topSw'),TOP_COLORS,'topColor');
+$('#presSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.presents=v==='on';onStyle()};
 $('#topperSeg').onclick=e=>{const v=e.target.dataset.v;if(!v)return;tree.topper=v;
   if(v==='bow'&&tree.topColor==='#e8c35a')tree.topColor='#ff4a2b';
   if(v==='angel'&&tree.topColor==='#e8c35a')tree.topColor='#ebe7de';
@@ -582,7 +600,7 @@ const mineOrn=()=>{const me=myId();return me?tree.ornaments.find(o=>o.by===me):n
 const linkFor=id=>location.origin+location.pathname+'?t='+id;
 const okPic=p=>typeof p==='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
 const cleanList=l=>(Array.isArray(l)?l:[]).filter(o=>o&&validUser(o.u)).map(o=>{const x={u:o.u,at:o.at,by:typeof o.by==='string'?o.by:null};if(okPic(o.p))x.p=o.p;return x});
-const pick=d=>({name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:(()=>{const t0=tree;tree={lights:d.lights};const c=lightColors();tree=t0;return c})()});
+const pick=d=>({presents:d.presents===true,name:(d.name||'').trim(),bg:d.bg||DEFAULT.bg,tree:d.tree,topper:d.topper,topColor:d.topColor,lights:(()=>{const t0=tree;tree={lights:d.lights};const c=lightColors();tree=t0;return c})()});
 
 $('#createBtn').onclick=async()=>{
   const btn=$('#createBtn'),err=$('#createErr');err.textContent='';
