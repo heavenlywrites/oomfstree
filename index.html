@@ -277,6 +277,9 @@ input::placeholder{color:var(--dim)}
 .btn.hot:not([disabled])::before,.howtab::before{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-20deg);animation:shine 3.8s ease-in-out infinite;pointer-events:none}
 .howtab::before{animation-delay:1.2s}
 @media (prefers-reduced-motion:reduce){.btn.hot::before,.howtab::before{animation:none}}
+.ownkey{margin-top:18px;padding-top:16px;border-top:1px solid var(--line2)}
+.ownkey h2{font:400 20px "Bodoni Moda",Georgia,serif;margin:0 0 6px}
+.ownkey p{font-size:12.5px;color:var(--mute);margin:0 0 10px}
 .dwrap{display:grid;gap:4px}
 .dnote{margin:0;text-align:center;color:var(--mute);font-size:10px}
 .dnote span{color:var(--hot)}
@@ -385,6 +388,11 @@ input::placeholder{color:var(--dim)}
     <p>Post it. Open it anytime to see who's on it.</p>
     <div class="linkbox"><input type="text" id="shareLink" readonly aria-label="Tree link"><button id="copyLink">Copy</button></div>
     <a class="btn" id="postX" target="_blank" rel="noopener">Post on X</a>
+    <div class="ownkey" id="ownKeyBox" hidden>
+      <h2>your <em>owner link</em></h2>
+      <p>Keep this one private. Open it on any phone or browser to remove people or edit your tree. Anyone with it can do the same, so don't post it.</p>
+      <div class="linkbox"><input type="text" id="ownLink" readonly aria-label="Private owner link"><button id="copyOwn">Copy</button></div>
+    </div>
   </div>
 </div>
 
@@ -428,6 +436,27 @@ async function authToken(){
   if(!r.ok)throw new Error('signup '+r.status);
   const j=await r.json();a={uid:j.localId,tok:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};sessSet(a);return a.tok;
 }
+/* owner keys: a private link lets the tree's creator act as owner from any browser */
+const ownGet=()=>{try{return JSON.parse(localStorage.getItem('oomfs_own'))||{}}catch(e){return{}}};
+const ownSet=v=>{try{localStorage.setItem('oomfs_own',JSON.stringify(v))}catch(e){}};
+async function refreshWith(ref){
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(ref)});
+  if(!r.ok)throw new Error('key '+r.status);const j=await r.json();return{uid:j.user_id,tok:j.id_token,ref:j.refresh_token,exp:Date.now()+(+j.expires_in)*1000};
+}
+async function tokenFor(uid){
+  if(!uid||uid===myId())return authToken();
+  const m=ownGet(),a=m[uid];if(!a)return authToken();
+  if(a.tok&&a.exp>Date.now()+60000)return a.tok;
+  const n=await refreshWith(a.ref);m[n.uid]=n;ownSet(m);return n.tok;
+}
+const ownerRef=uid=>uid&&uid===myId()?(sessGet()||{}).ref:(ownGet()[uid]||{}).ref;
+async function claimKey(){
+  const m=location.hash.match(/[#&]k=([^&]+)/);if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  try{const a=await refreshWith(decodeURIComponent(m[1]));
+    if(!sessGet())sessSet(a);else if(a.uid!==myId()){const o=ownGet();o[a.uid]=a;ownSet(o)}
+  }catch(e){window.__badKey=true}
+}
 const node=(id,rest='')=>DB+'/trees/'+encodeURIComponent(id)+rest+'.json';
 const STYLE_KEYS=['name','bg','tree','topper','topColor','lights','presents','oshape','snow'];
 const store={
@@ -449,8 +478,8 @@ const store={
     if(d.ornaments&&!Array.isArray(d.ornaments))d.ornaments=Object.values(d.ornaments);
     return d;
   },
-  async saveStyle(id,style){
-    const tok=await authToken();
+  async saveStyle(id,style,owner){
+    const tok=await tokenFor(owner);
     let r=await fetch(node(id,'/s')+'?auth='+tok,{method:'PUT',body:JSON.stringify(style)});
     if(!r.ok&&style.snow){const{snow,...rest}=style;r=await fetch(node(id,'/s')+'?auth='+tok,{method:'PUT',body:JSON.stringify(rest)})}
     if(!r.ok)throw new Error('style '+r.status);
@@ -460,8 +489,8 @@ const store={
     const r=await fetch(node(id,'/o/'+o.u.toLowerCase())+'?auth='+tok,{method:'PUT',body:JSON.stringify(o)});
     if(!r.ok)throw new Error('add '+r.status);
   },
-  async remove(id,u){
-    const tok=await authToken();
+  async remove(id,u,owner){
+    const tok=await tokenFor(owner);
     const r=await fetch(node(id,'/o/'+u.toLowerCase())+'?auth='+tok,{method:'DELETE'});
     if(!r.ok)throw new Error('remove '+r.status);
   }
@@ -797,7 +826,7 @@ $('#topperSeg').onclick=e=>{const bb=e.target.closest('button');let v=bb&&bb.dat
   if(v==='star'&&tree.topColor!=='#e8c35a'&&['#ff4a2b','#ebe7de'].includes(tree.topColor))tree.topColor='#e8c35a';onStyle()};
 $('#name').oninput=e=>{tree.name=e.target.value.slice(0,24);redraw()};
 
-const isOwner=()=>!!(treeId&&tree.owner&&tree.owner===myId());
+const isOwner=()=>!!(treeId&&tree.owner&&(tree.owner===myId()||!!ownGet()[tree.owner]));
 const mineOrn=()=>{const me=myId();return me?tree.ornaments.find(o=>o.by===me):null};
 const linkFor=id=>location.origin+location.pathname+'?t='+id;
 const okPic=p=>typeof p==='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
@@ -810,7 +839,7 @@ $('#createBtn').onclick=async()=>{
   btn.disabled=true;btn.textContent=mode==='edit'?'Saving':'Creating';
   try{
     if(mode==='edit'){
-      await store.saveStyle(treeId,pick(tree));
+      await store.saveStyle(treeId,pick(tree),tree.owner);
       const latest=await store.get(treeId);tree={...DEFAULT,...latest,ornaments:cleanList(latest.ornaments)};showView();
     }else{
       const style=pick(tree);
@@ -915,7 +944,7 @@ $('#hangBtn').onclick=async()=>{
   btn.disabled=false;btn.textContent='Add it';
 };
 async function removeOrn(u,self){
-  try{await store.remove(treeId,u);await syncOrnaments();renderInfo();redraw();
+  try{await store.remove(treeId,u,self?null:tree.owner);await syncOrnaments();renderInfo();redraw();
     if(self)$('#viewErr').textContent='Removed. You can add yourself again with the right username.'}
   catch(e){$('#viewErr').textContent="Couldn't remove that one."}
 }
@@ -943,8 +972,10 @@ $('#saveBtn').onclick=async()=>{
 function openShare(){
   const link=linkFor(treeId);$('#shareLink').value=link;
   $('#postX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent('hey oomf, add an ornament to my tree')+'&url='+encodeURIComponent(link);
+  const ref=ownerRef(tree.owner);$('#ownKeyBox').hidden=!ref;if(ref)$('#ownLink').value=link+'#k='+encodeURIComponent(ref);
   openModal('#shareModal');
 }
+$('#copyOwn').onclick=async()=>{const b=$('#copyOwn');try{await navigator.clipboard.writeText($('#ownLink').value);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}catch(e){$('#ownLink').select()}};
 $('#copyLink').onclick=async()=>{const b=$('#copyLink');try{await navigator.clipboard.writeText($('#shareLink').value);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}catch(e){$('#shareLink').select()}};
 $('#shareBtn').onclick=openShare;
 $('#addBtn').onclick=openAdd;
@@ -1103,7 +1134,7 @@ function route(){
 }
 addEventListener('popstate',route);
 const fontsReady=document.fonts?Promise.all([document.fonts.load('italic 100px "Bodoni Moda"'),document.fonts.load('500 22px "Schibsted Grotesk"')]).catch(()=>{}):Promise.resolve();
-fontsReady.then(route);
+fontsReady.then(claimKey).then(()=>{route();if(window.__badKey)setTimeout(()=>{const e=$('#viewErr');if(e)e.textContent="That owner link didn't work. Open it in the browser you made the tree in and copy it again."},800)});
 }
 </script>
 </body>
