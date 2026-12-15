@@ -472,7 +472,7 @@ const store={
     if(!r.ok)throw new Error('get '+r.status);
     const d=await r.json();if(!d)return null;
     if(d.s){
-      const out={owner:d.owner};STYLE_KEYS.forEach(k=>{if(d.s[k]!=null)out[k]=d.s[k]});
+      const out={owner:d.owner,co:d.co&&typeof d.co==='object'?Object.keys(d.co):[]};STYLE_KEYS.forEach(k=>{if(d.s[k]!=null)out[k]=d.s[k]});
       out.ornaments=Object.values(d.o||{}).sort((a,b)=>(a.at||0)-(b.at||0));return out;
     }
     if(d.ornaments&&!Array.isArray(d.ornaments))d.ornaments=Object.values(d.ornaments);
@@ -826,7 +826,9 @@ $('#topperSeg').onclick=e=>{const bb=e.target.closest('button');let v=bb&&bb.dat
   if(v==='star'&&tree.topColor!=='#e8c35a'&&['#ff4a2b','#ebe7de'].includes(tree.topColor))tree.topColor='#e8c35a';onStyle()};
 $('#name').oninput=e=>{tree.name=e.target.value.slice(0,24);redraw()};
 
-const isOwner=()=>!!(treeId&&tree.owner&&(tree.owner===myId()||!!ownGet()[tree.owner]));
+const myUids=()=>{const s=new Set(Object.keys(ownGet()));const m=myId();if(m)s.add(m);return s};
+const ownerUid=()=>{if(!treeId)return null;const mine=myUids();if(tree.owner&&mine.has(tree.owner))return tree.owner;return (tree.co||[]).find(u=>mine.has(u))||null};
+const isOwner=()=>!!ownerUid();
 const mineOrn=()=>{const me=myId();return me?tree.ornaments.find(o=>o.by===me):null};
 const linkFor=id=>location.origin+location.pathname+'?t='+id;
 const okPic=p=>typeof p==='string'&&p.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
@@ -839,7 +841,7 @@ $('#createBtn').onclick=async()=>{
   btn.disabled=true;btn.textContent=mode==='edit'?'Saving':'Creating';
   try{
     if(mode==='edit'){
-      await store.saveStyle(treeId,pick(tree),tree.owner);
+      await store.saveStyle(treeId,pick(tree),ownerUid());
       const latest=await store.get(treeId);tree={...DEFAULT,...latest,ornaments:cleanList(latest.ornaments)};showView();
     }else{
       const style=pick(tree);
@@ -944,7 +946,7 @@ $('#hangBtn').onclick=async()=>{
   btn.disabled=false;btn.textContent='Add it';
 };
 async function removeOrn(u,self){
-  try{await store.remove(treeId,u,self?null:tree.owner);await syncOrnaments();renderInfo();redraw();
+  try{await store.remove(treeId,u,self?null:ownerUid());await syncOrnaments();renderInfo();redraw();
     if(self)$('#viewErr').textContent='Removed. You can add yourself again with the right username.'}
   catch(e){$('#viewErr').textContent="Couldn't remove that one."}
 }
@@ -972,7 +974,7 @@ $('#saveBtn').onclick=async()=>{
 function openShare(){
   const link=linkFor(treeId);$('#shareLink').value=link;
   $('#postX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent('hey oomf, add an ornament to my tree')+'&url='+encodeURIComponent(link);
-  const ref=ownerRef(tree.owner);$('#ownKeyBox').hidden=!ref;if(ref)$('#ownLink').value=link+'#k='+encodeURIComponent(ref);
+  const ref=ownerRef(ownerUid());$('#ownKeyBox').hidden=!ref;if(ref)$('#ownLink').value=link+'#k='+encodeURIComponent(ref);
   openModal('#shareModal');
 }
 $('#copyOwn').onclick=async()=>{const b=$('#copyOwn');try{await navigator.clipboard.writeText($('#ownLink').value);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}catch(e){$('#ownLink').select()}};
