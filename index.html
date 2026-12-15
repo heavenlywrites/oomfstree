@@ -540,6 +540,11 @@ let treeId=null,tree={...DEFAULT},mode='create',pollTimer=null,hits=[];
 const imgCache=new Map();
 
 /* ---------- avatars pulled from X username ---------- */
+const vxCache=new Map();
+function avatarSrcs(u){const k=String(u).toLowerCase();if(!vxCache.has(k))vxCache.set(k,(async()=>{const list=[];
+  try{const ac=new AbortController();const t=setTimeout(()=>ac.abort(),7000);const r=await fetch('https://api.vxtwitter.com/'+encodeURIComponent(u),{signal:ac.signal});clearTimeout(t);
+    if(r.ok){const j=await r.json();const a=j&&typeof j.profile_image_url==='string'&&j.profile_image_url;if(a&&/^https:\/\/pbs\.twimg\.com\//.test(a))list.push(a.replace(/_normal(\.\w+)$/,'_200x200$1'),a)}}catch(e){}
+  return list.concat(avatarUrls(encodeURIComponent(u)))})());return vxCache.get(k)}
 function avatarUrls(u){const un='unavatar.io/x/'+u+'?fallback=false';return['https://'+un,'https://images.weserv.nl/?url='+encodeURIComponent(un)+'&w=256&h=256&fit=cover']}
 function loadOne(src){return new Promise((res,rej)=>{const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';const t=setTimeout(()=>rej(),9000);
   im.onload=()=>{clearTimeout(t);im.naturalWidth>2?res(im):rej()};im.onerror=()=>{clearTimeout(t);rej()};im.src=src})}
@@ -557,7 +562,7 @@ function ornImg(o){const k=o.u.toLowerCase();if(!o.p)return getAvatar(o.u);const
   if(!picCache.has(key))picCache.set(key,new Promise(res=>{const im=new Image();im.onload=()=>{loaded.set(key,im);softRedraw();res(im)};im.onerror=()=>res(null);im.src=o.p}));return picCache.get(key)}
 const ornLoaded=o=>o.p?loaded.get('p:'+o.u.toLowerCase()+':'+o.p.length):loaded.get(o.u.toLowerCase());let active=0;const queue=[];
 function pump(){while(active<6&&queue.length){const job=queue.shift();active++;job().finally(()=>{active--;pump()})}}
-function getAvatar(u){const k=u.toLowerCase();if(!imgCache.has(k))imgCache.set(k,new Promise(res=>{queue.push(async()=>{let im=null;for(const s of avatarUrls(u)){try{im=await loadOne(s);break}catch(e){}}if(im){loaded.set(k,im);softRedraw()}res(im)});pump()}));return imgCache.get(k)}
+function getAvatar(u){const k=u.toLowerCase();if(!imgCache.has(k))imgCache.set(k,new Promise(res=>{queue.push(async()=>{let im=null;for(const s of await avatarSrcs(u)){try{im=await loadOne(s);break}catch(e){}}if(im){loaded.set(k,im);softRedraw()}res(im)});pump()}));return imgCache.get(k)}
 
 /* ---------- geometry ---------- */
 const TIERS=[{top:250,bot:500,hw:180},{top:380,bot:690,hw:272},{top:540,bot:885,hw:354},{top:715,bot:1100,hw:438}];
@@ -907,7 +912,7 @@ async function openTree(id){
 /* ---------- add ornament ---------- */
 let pvTimer;
 const noPic=u=>"We couldn't find @"+u+"'s X picture. Check the username, or try again in a minute.";
-function forgetPic(u){imgCache.delete(u.toLowerCase())}
+function forgetPic(u){imgCache.delete(u.toLowerCase());vxCache.delete(u.toLowerCase())}
 const taken=u=>tree.ornaments.some(o=>o.u.toLowerCase()===u.toLowerCase());
 function resetPv(){$('#pvBall').textContent='?';$('#pvMsg').textContent='Preview'}
 function openAdd(){if(mineOrn())return;$('#uname').value='';resetPv();$('#addErr').textContent='';openModal('#addModal');setTimeout(()=>$('#uname').focus(),60)}
@@ -1024,7 +1029,7 @@ async function buildFavs(){
     const a=document.createElement('a');a.className='fav';a.href='https://x.com/'+encodeURIComponent(f.u);a.target='_blank';a.rel='noopener';
     const th=document.createElement('canvas');th.className='th';th.width=FW;th.height=FH;
     const who=document.createElement('div');who.className='who';
-    const im=new Image();im.alt='';im.referrerPolicy='no-referrer';const urls=avatarUrls(encodeURIComponent(f.u));let k=0;im.onerror=()=>{if(++k<urls.length)im.src=urls[k];else im.replaceWith(document.createElement('i'))};im.src=urls[0];
+    const im=new Image();im.alt='';im.referrerPolicy='no-referrer';let k=0,urls=[];im.onerror=()=>{if(++k<urls.length)im.src=urls[k];else im.replaceWith(document.createElement('i'))};avatarSrcs(f.u).then(l=>{urls=l;im.src=urls[0]});
     const tx=document.createElement('div');const nb=document.createElement('b');nb.textContent='@'+f.u;const sm=document.createElement('small');sm.textContent='\u00a0';tx.append(nb,sm);
     who.append(im,tx);a.append(th,who);grid.appendChild(a);
     (async()=>{try{
@@ -1094,7 +1099,7 @@ async function makeFavCard(){
   const data=await Promise.all(FAVS.map(async f=>{
     let st=null,pic=null;
     try{const r=await fetch(node(f.t,'/s'),{cache:'no-store'});if(r.ok)st=await r.json()}catch(e){}
-    for(const u of avatarUrls(encodeURIComponent(f.u))){try{pic=await loadOne(u);break}catch(e){}}
+    for(const u of await avatarSrcs(f.u)){try{pic=await loadOne(u);break}catch(e){}}
     return{f,st,pic}}));
   g.fillStyle='#0c100e';g.fillRect(0,0,CW,CH);
   g.fillStyle='#ebe7de';g.textAlign='center';g.textBaseline='alphabetic';
